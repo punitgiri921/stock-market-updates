@@ -375,8 +375,8 @@
     {
       "date": "2026-12-09",
       "event": "Added Scenarios A, B & C Visual Guide",
-      "simple_detail": "Saved the 3-panel visual chart showing how prices tick down and how Scenarios A, B, and C work.",
-      "technical_detail": "Committed docs/scenarios_visual_guide.png and linked it in docs/architecture_and_flow.md and index.html."
+      "simple_detail": "Saved the full-resolution 3-panel visual chart showing how prices tick down and how Scenarios A, B, and C work.",
+      "technical_detail": "Replaced compressed upload with lossless 427,095-byte PNG in docs/scenarios_visual_guide.png and pushed to origin/main."
     }
   ]
 }
