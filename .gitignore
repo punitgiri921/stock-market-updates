@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 .env
 desktop.ini
+*.html
 logs/*.log
 screenshots/*.png
 data/output/*.xlsx

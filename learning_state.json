@@ -1,0 +1,396 @@
+{
+  "project_name": "Stock Market Automation (RPA Challenge — Scenarios A, B & C)",
+  "challenge_url": "https://rpachallenge.com/assets/rpaStockMarket/index.html",
+  "repo_url": "https://github.com/punitgiri921/stock-market-updates.git",
+  "coaching_mode": "Build + Teach + Gate",
+  "current_stage": 1,
+  "current_stage_name": "Stage 1: Local Environment, Config Schema & Project Scaffold",
+  "next_stage_name": "Stage 2: Browser Launch & Page Inspection (browser.py + page_inspector.py)",
+  "overall_progress_percent": 18,
+  "last_updated": "2026-12-08",
+  "stage_gate_status": {
+    "current_stage_id": 1,
+    "current_step": "STAGE 1 COMPLETE — READY FOR STAGE 2 GATE",
+    "steps_flow": [
+      "1. IMPLEMENT STAGE + TESTS",
+      "2. VERIFY EVIDENCE",
+      "3. UPDATE STATE & HTML TRACKER",
+      "4. TEACH & FAILURE SCENARIOS",
+      "5. TECHNICAL QUESTIONS",
+      "6. EVALUATE & FIX GAPS",
+      "7. UNLOCK NEXT STAGE"
+    ]
+  },
+  "confirmed_decisions": [
+    {
+      "area": "Runtime & Dependencies",
+      "decision": "Python 3.11.7 in local .venv with Playwright 1.49.1 (Chromium), openpyxl 3.1.5, pytest 8.3.4, python-dotenv 1.0.1",
+      "status": "CONFIRMED"
+    },
+    {
+      "area": "Scenario A Interval & Stale Watch",
+      "decision": "3 readings per company, 4s interval waiting for #CurDate/#cnt change, plus 30s stale watch flagging PRICE_NOT_CHANGING (STALE_DATA)",
+      "status": "CONFIRMED"
+    },
+    {
+      "area": "Scenario B Scope & Threshold",
+      "decision": "company_scope=all_discovered (dedicated Playwright tab per company so 3s counters never reset), default_threshold=$70.00, 30s poll interval, default max_cycles=3 + --duration-seconds/--continuous",
+      "status": "CONFIRMED"
+    },
+    {
+      "area": "Scenario B Alert Policy",
+      "decision": "crossing_with_recovery: alert once on >= threshold -> < threshold, suppress repeats while below, record/alert on recovery >= threshold; local log/Excel first",
+      "status": "CONFIRMED"
+    },
+    {
+      "area": "Scenario C Rules & Auto-Register",
+      "decision": "actual < expected -> BUY; actual > expected -> SELL; actual == expected -> HOLD; latest valid price per company; normalized company matching preserving original name; auto_register_unmatched=true appends disabled placeholder rows while logging UNMATCHED",
+      "status": "CONFIRMED"
+    },
+    {
+      "area": "Execution & Output Workbook",
+      "decision": "--scenario all runs sequentially (A -> C -> B) plus standalone A/B/C; append runs by RunID to data/output/stock_market_results.xlsx",
+      "status": "CONFIRMED"
+    },
+    {
+      "area": "AWS & Showcase Roadmap",
+      "decision": "Build & verify Stages 1-9 locally first; deploy Stage 10 to AWS (ECS/Lambda + EventBridge + S3 + SNS + optional showcase URL) after local acceptance",
+      "status": "CONFIRMED"
+    },
+    {
+      "area": "Learning Tracker Git Rule",
+      "decision": "Commit learning_state.json, AGENTS.md, .agents/rules/, and generator script to GitHub; keep *.html local-only via .gitignore",
+      "status": "CONFIRMED"
+    }
+  ],
+  "architecture_decisions": [
+    {
+      "decision_id": "AD-01",
+      "component": "Browser Automation",
+      "chosen_approach": "Playwright Sync API (Chromium)",
+      "alternative_considered": "Selenium WebDriver or raw HTTP requests",
+      "justification": "The challenge site computes live prices client-side via window.setInterval every 3s; raw HTTP requests cannot observe JS countdown updates, and Playwright provides reliable auto-waiting locators and multi-tab contexts.",
+      "status": "CURRENT"
+    },
+    {
+      "decision_id": "AD-02",
+      "component": "Monetary Math & Parsing",
+      "chosen_approach": "Python Decimal with strict finite validation",
+      "alternative_considered": "IEEE-754 float",
+      "justification": "Boundary checks like price < 70.00 ($69.99 vs $70.00 vs $70.01) must never suffer binary float rounding drift, and strict parsing rejects NaN/blank/ambiguous text safely.",
+      "status": "CONCEPT"
+    },
+    {
+      "decision_id": "AD-03",
+      "component": "Scenario B Multi-Company Isolation",
+      "chosen_approach": "One dedicated Playwright Page (tab) per monitored company",
+      "alternative_considered": "Re-selecting companies in a single tab every 30s",
+      "justification": "Stage 0 proved GetSelectedValue() resets the single global JS counter back to 78/47/81 on every click. Dedicated tabs preserve independent 3s countdowns so companies actually cross thresholds.",
+      "status": "NEXT"
+    },
+    {
+      "decision_id": "AD-04",
+      "component": "Company Name Normalization",
+      "chosen_approach": "Normalize whitespace, trailing punctuation, and case for matching while preserving raw display names",
+      "alternative_considered": "Exact string equality",
+      "justification": "HTML <option> 1 is 'Exenon UI  Pharma.' (double space + trailing dot) while #result renders 'Exenon UI Pharma.' and config uses 'Exenon UI Pharma'.",
+      "status": "CURRENT"
+    },
+    {
+      "decision_id": "AD-05",
+      "component": "Unmatched Scenario C Handling",
+      "chosen_approach": "Log Status=UNMATCHED (never guess BUY/SELL) + auto-register disabled placeholder row in ExpectedPrices",
+      "alternative_considered": "Silent skip or guessed default price",
+      "justification": "Satisfies AC-13 (no guessed decisions) while eliminating manual spelling lookups when new companies appear in the dropdown.",
+      "status": "CONCEPT"
+    }
+  ],
+  "why_we_built_this": [
+    {
+      "component": "Stage 0 Discovery Script",
+      "problem": "Challenge page had no official docs; static HTML hides client-side 3s JS countdown and double-spaced option text.",
+      "why_needed": "Guessing selectors or assuming static prices causes broken locators and Scenario B never crossing $70.",
+      "what_it_does": "Inspects live DOM, captures #country options, .navbar2 input[type=image], #cnt, #CurDate, and 3s setInterval reset behavior.",
+      "status": "CURRENT"
+    },
+    {
+      "component": "config/config.json & config_loader.py",
+      "problem": "Hardcoding URLs, $70 thresholds, intervals, or Excel paths forces code edits for rule changes.",
+      "why_needed": "Separates business rules from automation logic and fails fast with ConfigurationError on bad inputs.",
+      "what_it_does": "Loads, type-checks, and validates Decimal thresholds, intervals, alert modes, and company scope at startup.",
+      "status": "CURRENT"
+    },
+    {
+      "component": "exceptions.py",
+      "problem": "Generic Exception handling hides whether a run failed due to network, DOM drift, NaN price, or locked Excel file.",
+      "why_needed": "Enables targeted retries (navigation/stale) vs immediate clean reporting (Excel lock/config).",
+      "what_it_does": "Defines ConfigurationError, NavigationError, SelectorError, PriceParseError, StaleDataError, ExcelIOError, NotificationError.",
+      "status": "CURRENT"
+    },
+    {
+      "component": "browser.py & page_inspector.py",
+      "problem": "Browser contexts leak Chrome processes on crashes if not managed safely.",
+      "why_needed": "Guarantees clean lifecycle, screenshots on failure, and live --inspect DOM diagnostics.",
+      "what_it_does": "Launches Chromium (headed/headless), navigates with explicit waits, inspects controls, and closes cleanly.",
+      "status": "NEXT"
+    },
+    {
+      "component": "scraper.py & price_parser.py",
+      "problem": "Duplicating Playwright logic across Scenarios A, B, and C creates drift and fragile waits.",
+      "why_needed": "Provides one shared scraping contract with Decimal validation and NaN/stale-data detection.",
+      "what_it_does": "Discovers dropdown options, selects + clicks Search, waits for refresh, and parses price/timestamp.",
+      "status": "CONCEPT"
+    },
+    {
+      "component": "excel_handler.py",
+      "problem": "In-memory results are lost on crash, and open Excel files raise PermissionError.",
+      "why_needed": "Checkpoints each reading safely across PriceReadings, Alerts, Decisions, and RunSummary.",
+      "what_it_does": "Reads ExpectedPrices, auto-registers unmatched placeholders, appends RunID rows, and surfaces ExcelIOError cleanly.",
+      "status": "CONCEPT"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": 0,
+      "title": "Stage 0: Live Page Discovery & Requirements (/grill-me)",
+      "status": "DONE",
+      "summary": "Inspected live DOM and JS timer on rpachallenge.com; resolved all Scenario A/B/C business rules.",
+      "deliverables": [
+        "docs/discovery_report.md",
+        "docs/stage0_verified.png",
+        "docs/architecture_and_flow.md"
+      ],
+      "evidence": [
+        "Discovered select#country options: Exenon UI  Pharma. (78), WEX Academy Inc. (47), Exxon RPA Corp. (81)",
+        "Discovered .navbar2 input[type=image] Search click resets global counter; 3s setInterval decrements -0.65 / -0.45",
+        "Confirmed equality=HOLD, crossing_with_recovery alerts, 4s+30s stale watch, multi-company Scenario B, auto-register Scenario C"
+      ]
+    },
+    {
+      "stage_id": 1,
+      "title": "Stage 1: Environment, Config Schema & Project Scaffold",
+      "status": "DONE",
+      "summary": "Created Python 3.11.7 .venv, pinned dependencies, config loader, exception hierarchy, CLI skeleton, GitHub repo, and learning tracker.",
+      "deliverables": [
+        "requirements.txt, pyproject.toml, .gitignore, .env.example",
+        "config/config.json, config_loader.py, exceptions.py, main.py",
+        "tests/test_stage1_scaffold.py (8 passed)",
+        "GitHub origin/main pushed + learning_state.json + HTML tracker"
+      ],
+      "evidence": [
+        "python -m stock_market_automation.main --check-config exited 0",
+        "pytest -v: 8 passed in 0.41s",
+        "git ls-remote origin verified commit 26e44fa on refs/heads/main"
+      ]
+    },
+    {
+      "stage_id": 2,
+      "title": "Stage 2: Browser Launch & Page Inspection",
+      "status": "NEXT",
+      "summary": "Implement browser.py and page_inspector.py with headed/headless Chromium lifecycle, --inspect command, and failure screenshots.",
+      "deliverables": [
+        "src/stock_market_automation/browser.py",
+        "src/stock_market_automation/page_inspector.py",
+        "CLI --inspect wired & live-tested"
+      ],
+      "evidence": []
+    },
+    {
+      "stage_id": 3,
+      "title": "Stage 3: Reusable Scraper & Decimal Price Parser",
+      "status": "LOCKED",
+      "summary": "Implement price_parser.py and scraper.py: dynamic dropdown discovery, Search click, explicit refresh waits, Decimal validation, and NaN/stale detection.",
+      "deliverables": [
+        "src/stock_market_automation/price_parser.py",
+        "src/stock_market_automation/scraper.py",
+        "Unit + live scraper tests"
+      ],
+      "evidence": []
+    },
+    {
+      "stage_id": 4,
+      "title": "Stage 4: Excel Input & Multi-Sheet Output",
+      "status": "LOCKED",
+      "summary": "Implement excel_handler.py, ExpectedPrices template, incremental append across 4 worksheets, auto-registration, and file-lock error handling.",
+      "deliverables": [
+        "config/expected_prices.xlsx & data/input/expected_prices_template.xlsx",
+        "src/stock_market_automation/excel_handler.py",
+        "tests/test_excel_handler.py"
+      ],
+      "evidence": []
+    },
+    {
+      "stage_id": 5,
+      "title": "Stage 5: Scenario A (3 Readings/Company + 30s Stale Watch)",
+      "status": "LOCKED",
+      "summary": "Collect 3 genuine refreshed readings per discovered company at 4s intervals with 30s stale detection.",
+      "deliverables": ["src/stock_market_automation/scenario_a.py"],
+      "evidence": []
+    },
+    {
+      "stage_id": 6,
+      "title": "Stage 6: Scenario B (Multi-Tab 30s Monitor & Crossing/Recovery Alerts)",
+      "status": "LOCKED",
+      "summary": "Monitor discovered/configured companies in isolated tabs every 30s with crossing_with_recovery state machine and local notification.",
+      "deliverables": [
+        "src/stock_market_automation/scenario_b.py",
+        "src/stock_market_automation/notification.py"
+      ],
+      "evidence": []
+    },
+    {
+      "stage_id": 7,
+      "title": "Stage 7: Scenario C (Expected-Price Join & BUY/SELL/HOLD)",
+      "status": "LOCKED",
+      "summary": "Compare latest valid price per company against ExpectedPrices using Decimal, emitting BUY/SELL/HOLD or UNMATCHED + auto-register.",
+      "deliverables": ["src/stock_market_automation/scenario_c.py"],
+      "evidence": []
+    },
+    {
+      "stage_id": 8,
+      "title": "Stage 8: Orchestration, Rotating Logs & Error Recovery",
+      "status": "LOCKED",
+      "summary": "Wire logger.py, RunID tracking, sequential A->C->B --scenario all, dry-run mode, retries, and graceful cleanup in main.py.",
+      "deliverables": ["src/stock_market_automation/logger.py", "Full main.py orchestration"],
+      "evidence": []
+    },
+    {
+      "stage_id": 9,
+      "title": "Stage 9: Acceptance Verification (AC-01..AC-15) & Handover",
+      "status": "LOCKED",
+      "summary": "Run full mocked + live integration suite, generate sample output workbook, screenshots, and acceptance report.",
+      "deliverables": ["docs/test_report.md", "Complete unit & integration tests"],
+      "evidence": []
+    },
+    {
+      "stage_id": 10,
+      "title": "Stage 10: Optional AWS Deployment & Public Showcase URL",
+      "status": "OPTIONAL",
+      "summary": "After local acceptance and explicit approval: Dockerize Playwright, deploy to ECS/Lambda + EventBridge + S3 + SNS + optional S3/web status URL.",
+      "deliverables": ["Dockerfile", "AWS deployment runbook & IaC"],
+      "evidence": []
+    }
+  ],
+  "concepts": [
+    {
+      "id": "C-01",
+      "title": "Client-Side JS Timers vs. Server APIs (Why Stage 0 Matters)",
+      "tag": "CURRENT",
+      "level_1_simple": "This challenge website does not call a stock server every 3 seconds—a small JavaScript timer inside your browser counts the price down locally.",
+      "level_2_technical": "An inline window.setInterval(..., 3000) mutates global counter (-0.65 / -0.45), writing #cnt and #CurDate. Calling GetSelectedValue() via .navbar2 input[type=image] resets counter to 78, 47, or 81.",
+      "level_3_senior": "Always inspect network XHRs + inline scripts before designing polling bots. Re-clicking Search on every 30s Scenario B poll would reset Exenon back to $78 forever. Multi-tab isolation keeps each company's JS state independent without modifying the target site."
+    },
+    {
+      "id": "C-02",
+      "title": "Decimal vs. Float for Financial Thresholds",
+      "tag": "CONCEPT",
+      "level_1_simple": "Normal Python decimals (float) can be slightly inaccurate like 69.99999999999999, whereas Decimal stores exact dollars and cents.",
+      "level_2_technical": "Decimal('70.00') compares exact base-10 values. Comparing Decimal('69.99') < Decimal('70.00') is True and Decimal('70.00') < Decimal('70.00') is False.",
+      "level_3_senior": "Strict parsing with Decimal(cleaned_str) plus .is_finite() guards against IEEE-754 representation bugs and site-specific JS bugs (like NaN when counter < 32)."
+    },
+    {
+      "id": "C-03",
+      "title": "Crossing-Only vs. Level-Triggered Alerting",
+      "tag": "CONCEPT",
+      "level_1_simple": "Alert once when the price crosses below $70 instead of spamming you every 30 seconds while it stays low—and notify again only when it recovers back to $70+.",
+      "level_2_technical": "A per-company finite state machine tracks UNKNOWN / AT_OR_ABOVE / BELOW. Transitions AT_OR_ABOVE -> BELOW emit CROSSING_BELOW; BELOW -> AT_OR_ABOVE emit RECOVERY.",
+      "level_3_senior": "Edge-triggered state machines prevent alert fatigue in production monitoring while preserving full auditability by still writing every poll observation to logs/storage."
+    },
+    {
+      "id": "C-04",
+      "title": "Fail-Fast Config Validation & Typed Exceptions",
+      "tag": "CURRENT",
+      "level_1_simple": "Check all settings (URL, threshold, intervals) at startup so mistakes fail immediately with a clear message instead of halfway through a run.",
+      "level_2_technical": "config_loader.py parses JSON into frozen dataclasses and raises ConfigurationError on invalid decimals, bad alert_mode, or missing sections.",
+      "level_3_senior": "Separating ConfigurationError, NavigationError, SelectorError, PriceParseError, StaleDataError, and ExcelIOError allows orchestration to retry transient UI glitches while halting immediately on broken config or file locks."
+    }
+  ],
+  "technical_questions": [
+    {
+      "id": "TQ-01",
+      "stage": 0,
+      "status": "OPEN",
+      "question": "In Scenario B, why would re-selecting 'Exenon UI  Pharma.' and clicking the Search icon every 30 seconds cause our $70 threshold alert to NEVER fire on this live site?",
+      "deep_dive": "Look at GetSelectedValue() in the page's <head> script: when index 1 is clicked, it hard-sets `counter = 78`. The 3-second setInterval only subtracts ~$0.55 per tick (~$5.50 over 30 seconds). So after 30s the price only reaches ~$72.50—and clicking Search resets it right back to 78! Keeping a dedicated tab open and polling #cnt without re-clicking Search lets it drop past $70 around ~45s."
+    },
+    {
+      "id": "TQ-02",
+      "stage": 1,
+      "status": "OPEN",
+      "question": "Why did we normalize company names (collapsing spaces and stripping trailing periods) during matching while preserving the original company name in Excel output?",
+      "deep_dive": "In the live DOM, <option> 1 is `'Exenon UI  Pharma.'` (two spaces + trailing dot), #result renders `'Exenon UI Pharma.'`, and stakeholder Excel sheets typically write `'Exenon UI Pharma'`. Normalizing for join keys prevents false UNMATCHED errors, while preserving the original name keeps Excel reports auditable back to the exact source label."
+    }
+  ],
+  "failure_scenarios": [
+    {
+      "id": "FS-01",
+      "failure": "Live page freezes and #cnt / #CurDate stop updating",
+      "detector": "Scenario A 30s stale_watch_seconds check comparing previous (price, page_timestamp)",
+      "impact": "Reading 1..3 would otherwise record identical stale prices as 3 separate observations",
+      "affected_data": "PriceReadings worksheet row for that company/reading",
+      "recovery": "Flag row Status = STALE_DATA with ErrorMessage = 'Price and timestamp did not change within 30s' and continue safely to the next company."
+    },
+    {
+      "id": "FS-02",
+      "failure": "Challenge JS drops below 32 and displays 'NaN' in #cnt",
+      "detector": "price_parser.py Decimal parsing + is_finite() validation",
+      "impact": "Naive float/regex parsing crashes or triggers a bogus < $70 alert",
+      "affected_data": "Current poll or reading attempt",
+      "recovery": "Raise PriceParseError, record failed observation without firing alerts or BUY/SELL decisions, and log diagnostic evidence."
+    },
+    {
+      "id": "FS-03",
+      "failure": "User has stock_market_results.xlsx open in Excel during a run",
+      "detector": "excel_handler.py catches PermissionError on save",
+      "impact": "Workbook save fails",
+      "affected_data": "Pending workbook write",
+      "recovery": "Raise clear ExcelIOError with actionable message ('Close the workbook and retry'), log it, and never silently drop captured readings."
+    },
+    {
+      "id": "FS-04",
+      "failure": "New company appears in select#country without an ExpectedPrices row",
+      "detector": "Scenario C normalized key lookup against ExpectedPrices",
+      "impact": "No expected price exists for comparison",
+      "affected_data": "Decisions worksheet + ExpectedPrices input file",
+      "recovery": "Record Status = UNMATCHED (never guess BUY/SELL) and auto-append a disabled placeholder row (Active=FALSE, blank ExpectedPrice) to ExpectedPrices."
+    }
+  ],
+  "discovery_dom": {
+    "page_title": "RPA Stock Market",
+    "controls": [
+      {"name": "Company Dropdown", "selector": "select#country", "notes": "4 options; index 0 value='None' is placeholder"},
+      {"name": "Search Icon Trigger", "selector": ".navbar2 input[type=image]", "notes": "Calls GetSelectedValue(); resets counter to 78/47/81"},
+      {"name": "Company Heading", "selector": "#result", "notes": "Displays selected company name"},
+      {"name": "Price Display", "selector": "#cnt", "notes": "Inside h2 under PREMARKET; updated every 3s by setInterval"},
+      {"name": "Last Updated Timestamp", "selector": "#CurDate", "notes": "Format: 'Dec 8, 2026 4:57:04 PM EST'"}
+    ],
+    "dropdown_options": [
+      {"index": 0, "text": "----- Select -----", "value": "None", "initial_price": "N/A (skip)"},
+      {"index": 1, "text": "Exenon UI  Pharma.", "value": "Exenon UI  Pharma.", "initial_price": "78"},
+      {"index": 2, "text": "WEX Academy Inc.", "value": "WEX Academy Inc.", "initial_price": "47"},
+      {"index": 3, "text": "Exxon RPA Corp.", "value": "Exxon RPA Corp.", "initial_price": "81"}
+    ]
+  },
+  "learning_changelog": [
+    {
+      "date": "2026-12-08",
+      "event": "Stage 0 Discovery Complete",
+      "detail": "Inspected live rpachallenge.com DOM, uncovered 3s JS countdown, GetSelectedValue() reset quirk, and double-space in 'Exenon UI  Pharma.'."
+    },
+    {
+      "date": "2026-12-08",
+      "event": "Requirements Confirmed (/grill-me)",
+      "detail": "Confirmed equality=HOLD, crossing_with_recovery alerts, 4s interval + 30s stale watch, multi-company Scenario B tabs, auto-register Scenario C, A->C->B execution, and Stage 10 AWS roadmap."
+    },
+    {
+      "date": "2026-12-08",
+      "event": "Stage 1 Scaffold & GitHub Push",
+      "detail": "Created Python 3.11.7 .venv, config_loader.py, exceptions.py, main.py, 8 passing pytest tests, and pushed commit 26e44fa to origin/main."
+    },
+    {
+      "date": "2026-12-08",
+      "event": "Learning Tracker & Coaching Rules Added",
+      "detail": "Adopted Build + Teach + Gate ruleset, learning_state.json, and local-only HTML tracker generator matching Azure-Healthcare-Data-Migration."
+    }
+  ]
+}
