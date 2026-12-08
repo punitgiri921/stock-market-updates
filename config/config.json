@@ -1,0 +1,56 @@
+{
+  "application": {
+    "name": "stock_market_automation",
+    "base_url": "https://rpachallenge.com/assets/rpaStockMarket/index.html",
+    "headless": false,
+    "navigation_timeout_ms": 60000
+  },
+  "scenario_a": {
+    "enabled": true,
+    "readings_per_company": 3,
+    "reading_interval_seconds": 4,
+    "stale_watch_seconds": 30
+  },
+  "scenario_b": {
+    "enabled": true,
+    "company_scope": "all_discovered",
+    "companies": [
+      "Exenon UI Pharma"
+    ],
+    "default_threshold": "70.00",
+    "company_thresholds": {
+      "Exenon UI Pharma": "70.00"
+    },
+    "poll_interval_seconds": 30,
+    "max_cycles": 3,
+    "duration_seconds": null,
+    "alert_mode": "crossing_with_recovery"
+  },
+  "scenario_c": {
+    "enabled": true,
+    "expected_prices_file": "config/expected_prices.xlsx",
+    "worksheet": "ExpectedPrices",
+    "below_expected_decision": "BUY",
+    "above_expected_decision": "SELL",
+    "equal_decision": "HOLD",
+    "evaluation_scope": "latest_valid_per_company",
+    "auto_register_unmatched": true
+  },
+  "execution": {
+    "all_order": ["A", "C", "B"],
+    "dry_run": false
+  },
+  "output": {
+    "workbook": "data/output/stock_market_results.xlsx",
+    "save_after_each_reading": true
+  },
+  "notifications": {
+    "channel": "local",
+    "smtp_enabled": false,
+    "sns_enabled": false
+  },
+  "logging": {
+    "level": "INFO",
+    "file": "logs/automation.log"
+  }
+}
