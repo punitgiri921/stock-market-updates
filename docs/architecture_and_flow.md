@@ -3,6 +3,8 @@
 > **Single-Source Living Document:** All architecture, execution flow, and requirement-change updates are tracked in this file (`docs/architecture_and_flow.md`).  
 > **Implementation Status:** Stage 0 (Discovery & Requirements) and Stage 1 (Environment & Config Scaffold) are implemented; Stages 2–9 (Browser, Scraper, Excel I/O, Scenarios A/B/C, Orchestration, Tests) are planned as shown below; Stage 10 (AWS) is deferred until local acceptance.
 
+![Stock Market Automation — Visual Guide to Scenarios A, B & C](./scenarios_visual_guide.png)
+
 ---
 
 ## 1. Overall System Architecture

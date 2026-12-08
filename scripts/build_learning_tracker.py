@@ -379,6 +379,9 @@ def render_html(state: dict[str, Any]) -> str:
             <div class="card">
                 <h3>The Big Picture (In Plain English)</h3>
                 <p class="plain-lead">When you run the robot, it reads your settings, opens the stock website, collects 3 fresh prices per company (Part A), compares the latest prices to your Excel targets to suggest BUY / SELL / HOLD (Part C), and then keeps watching prices every 30 seconds to alert you if any drop below $70 (Part B).</p>
+                <div style="margin: 0.75rem 0;">
+                    <img src="docs/scenarios_visual_guide.png" alt="Visual Guide to Scenarios A, B and C" style="width: 100%; border-radius: 10px; border: 1px solid var(--border-color);" />
+                </div>
                 <div class="mermaid-wrap">
                     <div class="mermaid">
 flowchart LR

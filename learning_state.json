@@ -371,6 +371,12 @@
       "event": "Simplified Learning Dashboard to Plain English First",
       "simple_detail": "Rewrote every card and question in everyday English first, with all code and selector details separated into their own Technical Details boxes.",
       "technical_detail": "Updated .agents/rules/learning-coaching-rule.md, learning_state.json, and scripts/build_learning_tracker.py."
+    },
+    {
+      "date": "2026-12-09",
+      "event": "Added Scenarios A, B & C Visual Guide",
+      "simple_detail": "Saved the 3-panel visual chart showing how prices tick down and how Scenarios A, B, and C work.",
+      "technical_detail": "Committed docs/scenarios_visual_guide.png and linked it in docs/architecture_and_flow.md and index.html."
     }
   ]
 }
