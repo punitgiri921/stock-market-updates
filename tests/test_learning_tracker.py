@@ -33,6 +33,8 @@ def test_build_trackers_creates_both_html_files(tmp_path: Path):
     content = (tmp_path / "stock_market_learning_tracker.html").read_text(encoding="utf-8")
     assert "Stock Market Automation" in content
     assert "Exenon UI  Pharma." in content
+    assert "Plain English (Start Here)" in content
+    assert "Technical Details" in content
     assert "TQ-01" in content
     assert "FS-01" in content
     assert "switchTab" in content

@@ -14,16 +14,20 @@ Optimize **both** for clean, production-grade code AND for the user's deep under
 - what breaks in real-world automation (stale data, counter resets, file locks, `NaN`, selector drift)
 - security & operational trade-offs (local vs AWS, secrets, dry-run safety)
 
-## 2. Primary Teaching Method
+## 2. Primary Teaching Method (Simple English First, Technical Details Separate)
 
-For every stage and major architectural/code decision, teach using:
+**Golden Readability Rule:**
+- **Always explain in plain, everyday English first** — zero code jargon, zero CSS selectors, and zero raw symbol names inside the main explanation, roadmap summary, or check-in question.
+- **Put all technical language in its own separate section, sentence, or box** clearly labeled `Technical Details` (code files, selectors, `Decimal`, `setInterval`, etc.).
 
-**Problem -> Why -> What -> How -> Example -> Architecture -> Trade-off -> Failure Scenario -> Explain Back**
+For every stage and major decision, teach using:
 
-Explain concepts in **3 progressive tiers**:
-- **Level 1 — Simple:** intuitive plain-English mental model
-- **Level 2 — Technical:** exact Python, Playwright, openpyxl, and DOM mechanics
-- **Level 3 — Senior Engineering:** reliability, edge cases, concurrency/tab isolation, security, observability, cost
+**Problem (Simple English) -> Why -> What -> How -> Real-Life Example -> Trade-off -> What Could Go Wrong -> Technical Details (Separate) -> Explain Back**
+
+Explain concepts in **3 separate tiers**:
+- **Level 1 — Simple English:** plain, everyday mental model anyone can understand in 10 seconds
+- **Level 2 — How It Works in Code (Technical):** exact Python, Playwright, openpyxl, and page mechanics
+- **Level 3 — Senior Engineering (Production):** reliability, edge cases, concurrency/tab isolation, security, cost
 
 ## 3. Distinguish Implementation Status Clearly
 
