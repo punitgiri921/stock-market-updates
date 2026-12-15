@@ -4,14 +4,14 @@
   "challenge_url": "https://rpachallenge.com/assets/rpaStockMarket/index.html",
   "repo_url": "https://github.com/punitgiri921/stock-market-updates.git",
   "coaching_mode": "Build + Teach + Gate",
-  "current_stage": 1,
-  "current_stage_name": "Stage 1: Setup, Rules & Starting Folder",
-  "next_stage_name": "Stage 2: Opening the Browser & Inspecting the Page",
-  "overall_progress_percent": 18,
-  "last_updated": "2026-12-09",
+  "current_stage": 2,
+  "current_stage_name": "Stage 2: Opening the Browser & Checking Page Controls",
+  "next_stage_name": "Stage 3: Reading Companies & Validating Prices (price_parser.py + scraper.py)",
+  "overall_progress_percent": 27,
+  "last_updated": "2026-12-16",
   "stage_gate_status": {
-    "current_stage_id": 1,
-    "current_step": "Stage 1 Done — Ready for Your Check-In Before Stage 2"
+    "current_stage_id": 2,
+    "current_step": "Stage 2 Done — Ready for Your Check-In Before Stage 3"
   },
   "confirmed_decisions": [
     {
@@ -125,7 +125,7 @@
       "why_needed": "Guarantees the browser always closes cleanly and saves a screenshot whenever something unexpected happens.",
       "what_it_does": "Starts the browser, opens the challenge page, checks that controls exist, and closes safely.",
       "technical_name": "browser.py + page_inspector.py (--inspect)",
-      "status": "NEXT"
+      "status": "CURRENT"
     },
     {
       "component": "Shared Price Reader",
@@ -133,7 +133,7 @@
       "why_needed": "One shared reader keeps all three parts consistent and protects against blank or broken numbers.",
       "what_it_does": "Reads dropdown companies, clicks Search, waits for updates, and checks that prices are valid numbers.",
       "technical_name": "scraper.py + price_parser.py",
-      "status": "CONCEPT"
+      "status": "NEXT"
     },
     {
       "component": "Excel Reader & Saver",
@@ -172,15 +172,19 @@
     {
       "stage_id": 2,
       "title": "Stage 2: Opening the Browser & Checking Page Controls",
-      "status": "NEXT",
-      "simple_summary": "Teach the robot to open Chrome, load the challenge website, verify the dropdown and price box are visible, take a diagnostic picture, and close cleanly.",
-      "technical_details": "Implement src/stock_market_automation/browser.py, page_inspector.py, and wire --inspect CLI.",
-      "evidence": []
+      "status": "DONE",
+      "simple_summary": "The robot can now open Chrome, load the challenge website, verify the dropdown, Search icon, price box, and clock are visible, save a snapshot, and close cleanly even if an error occurs.",
+      "technical_details": "Implemented src/stock_market_automation/browser.py (BrowserSession), page_inspector.py (inspect_page, format_inspection_report), --inspect CLI in main.py, and tests/test_stage2_browser.py.",
+      "evidence": [
+        "17 automated tests passed (10 Stage 1/tracker + 7 Stage 2 unit & live browser tests)",
+        "python -m stock_market_automation.main --inspect --headless loaded 'RPA Stock Market' and detected all 3 companies",
+        "Verified BrowserSession closes pages, context, browser, and Playwright cleanly even when an exception occurs"
+      ]
     },
     {
       "stage_id": 3,
       "title": "Stage 3: Reading Companies & Validating Prices",
-      "status": "LOCKED",
+      "status": "NEXT",
       "simple_summary": "Build one reusable price-reader that discovers all companies automatically, selects each one, waits for a real update, and checks the dollar amount.",
       "technical_details": "Implement price_parser.py (Decimal + finite check) and scraper.py (dynamic options, Search click, explicit wait).",
       "evidence": []
@@ -274,6 +278,14 @@
       "level_1_simple": "Before driving anywhere, you check you have gas and the right address. Our robot checks its settings file first so typos fail in 1 second instead of wasting a 60-second browser run.",
       "level_2_technical": "config_loader.py parses config/config.json into frozen dataclasses and raises typed exceptions (ConfigurationError, NavigationError, ExcelIOError, etc.).",
       "level_3_senior": "Typed error hierarchies let the orchestrator retry transient browser/network hiccups automatically while stopping immediately on user-actionable issues like a locked Excel file."
+    },
+    {
+      "id": "C-05",
+      "title": "Guaranteed Browser Cleanup (Why 'with' Blocks Matter)",
+      "tag": "CURRENT",
+      "level_1_simple": "When you leave a room, you always turn off the lights—even if you tripped on the way out. Using a Python 'with' block ensures Chrome always shuts down cleanly even if the webpage crashes partway through.",
+      "level_2_technical": "BrowserSession.__enter__/__exit__ closes every tracked Page, BrowserContext, Browser, and stops Playwright in close(), capturing a diagnostic screenshot first if inspection fails.",
+      "level_3_senior": "Leaking Chromium processes on Windows or inside AWS containers causes out-of-memory crashes over scheduled runs. Supporting multiple Page tabs inside one BrowserSession also powers Stage 6 multi-company monitoring."
     }
   ],
   "technical_questions": [
@@ -294,6 +306,15 @@
       "technical_context": "Related to normalize_company_name() in config_loader.py and HTML <option> text 'Exenon UI  Pharma.'.",
       "simple_deep_dive": "The website secretly puts two spaces and a period in 'Exenon UI  Pharma.', whereas most people type 'Exenon UI Pharma' in Excel. Cleaning spaces/dots during matching prevents a false 'not found' error, while saving the original name keeps your report faithful to what the website showed.",
       "technical_deep_dive": "normalize_company_name() collapses whitespace, strips trailing '.', and lowercases join keys while Scenario C preserves raw scraped strings in the Decisions worksheet."
+    },
+    {
+      "id": "TQ-03",
+      "stage": 2,
+      "status": "OPEN",
+      "simple_question": "When we ran our live page inspection right after opening the site, the clock showed 'Oct 29, 2021' for a moment before updating. What happens if Stage 3 reads the price immediately without waiting?",
+      "technical_context": "Related to initial static HTML in #cnt ('70.65') and #CurDate ('Oct 29, 2021 4:52:44 PM EST') before GetSelectedValue() and the 3s setInterval tick.",
+      "simple_deep_dive": "If Stage 3 reads immediately without clicking Search and waiting for a fresh update, it would record the old fake 2021 date from the webpage's starter HTML instead of today's live reading!",
+      "technical_deep_dive": "Initial DOM holds static placeholder text ('70.65' and 'Oct 29, 2021 4:52:44 PM EST'). Stage 3 scraper must click Search and wait for #result/#cnt/#CurDate to reflect live values."
     }
   ],
   "failure_scenarios": [
@@ -328,6 +349,14 @@
       "without_guard": "The robot might crash or guess a fake BUY/SELL recommendation.",
       "recovery": "Marks the company UNMATCHED (no guess) and adds a blank starter row to your target-price Excel file so you can fill it in later.",
       "technical_details": "scenario_c.py emits Status='UNMATCHED' in Decisions and appends Active=FALSE placeholder row when auto_register_unmatched=true."
+    },
+    {
+      "id": "FS-05",
+      "simple_failure": "The website fails to load, times out, or removes a button/dropdown",
+      "how_detected": "The browser opener waits for the dropdown to appear, and the page inspector checks all 5 required page elements.",
+      "without_guard": "Hidden browser windows would stay open and the script would fail with a cryptic timeout error.",
+      "recovery": "Saves a screenshot of what was on screen, logs a clear navigation/control error, and closes Chrome cleanly.",
+      "technical_details": "browser.py wraps PlaywrightError in NavigationError, page_inspector.py raises SelectorError, and main.py captures inspect_error_<timestamp>.png inside BrowserSession.__exit__."
     }
   ],
   "discovery_dom": {
@@ -377,6 +406,12 @@
       "event": "Added Scenarios A, B & C Visual Guide",
       "simple_detail": "Saved the full-resolution 3-panel visual chart showing how prices tick down and how Scenarios A, B, and C work.",
       "technical_detail": "Replaced compressed upload with lossless 427,095-byte PNG in docs/scenarios_visual_guide.png and pushed to origin/main."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Completed Stage 2: Browser Launch & Page Inspection",
+      "simple_detail": "Robot can now open Chrome, load the stock page, verify all controls and all 3 companies, save a diagnostic screenshot, and close cleanly.",
+      "technical_detail": "Added browser.py, page_inspector.py, wired --inspect in main.py, and passed all 17 tests + live --inspect --headless."
     }
   ]
 }

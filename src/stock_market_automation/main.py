@@ -1,14 +1,17 @@
-"""CLI entrypoint for Stock Market Automation (Stage 1 scaffold)."""
+"""CLI entrypoint for Stock Market Automation."""
 
 from __future__ import annotations
 
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from stock_market_automation import __version__
+from stock_market_automation.browser import BrowserSession
 from stock_market_automation.config_loader import load_config
 from stock_market_automation.exceptions import StockAutomationError
+from stock_market_automation.page_inspector import format_inspection_report, inspect_page
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--inspect",
         action="store_true",
-        help="Inspect the live challenge page and print discovered controls (Stage 2).",
+        help="Inspect the live challenge page and print discovered controls.",
     )
     parser.add_argument(
         "--scenario",
@@ -77,6 +80,43 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _resolve_headless(args: argparse.Namespace, default_headless: bool) -> bool:
+    if args.headed and args.headless:
+        raise ValueError("Cannot specify both --headed and --headless.")
+    if args.headed:
+        return False
+    if args.headless:
+        return True
+    return default_headless
+
+
+def run_inspect(
+    *,
+    base_url: str,
+    headless: bool,
+    navigation_timeout_ms: int,
+    screenshots_dir: Path = Path("screenshots"),
+) -> int:
+    """Open the challenge URL, inspect controls, print report, and close cleanly."""
+    with BrowserSession(
+        headless=headless,
+        navigation_timeout_ms=navigation_timeout_ms,
+        screenshots_dir=screenshots_dir,
+    ) as session:
+        page = None
+        try:
+            page = session.new_page(base_url)
+            result = inspect_page(page, screenshots_dir=screenshots_dir)
+            print(format_inspection_report(result))
+            return 0
+        except StockAutomationError as exc:
+            shot = session.capture_screenshot(page, label="inspect_error")
+            if shot is not None:
+                print(f"Failure screenshot saved to: {shot}", file=sys.stderr)
+            print(f"Inspection error: {exc}", file=sys.stderr)
+            return 3
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Execute CLI command and return process exit code."""
     parser = build_parser()
@@ -84,7 +124,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         config = load_config(args.config)
-    except StockAutomationError as exc:
+        headless = _resolve_headless(args, config.application.headless)
+    except (StockAutomationError, ValueError) as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2
 
@@ -97,10 +138,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 0
 
-    if args.inspect or args.scenario:
+    if args.inspect:
+        try:
+            return run_inspect(
+                base_url=config.application.base_url,
+                headless=headless,
+                navigation_timeout_ms=config.application.navigation_timeout_ms,
+            )
+        except StockAutomationError as exc:
+            print(f"Inspection error: {exc}", file=sys.stderr)
+            return 3
+
+    if args.scenario:
         print(
-            "Stage 1 scaffold is ready. Browser inspection and scenario execution "
-            "will be implemented in Stages 2-8.",
+            "Stage 2 browser inspection is ready. Scraper, Excel I/O, and scenario "
+            "execution will be implemented in Stages 3-8.",
             file=sys.stderr,
         )
         return 1
