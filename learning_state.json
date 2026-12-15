@@ -4,14 +4,14 @@
   "challenge_url": "https://rpachallenge.com/assets/rpaStockMarket/index.html",
   "repo_url": "https://github.com/punitgiri921/stock-market-updates.git",
   "coaching_mode": "Build + Teach + Gate",
-  "current_stage": 4,
-  "current_stage_name": "Stage 4: Reading & Writing Excel Workbooks",
-  "next_stage_name": "Stage 5: Part A — Collecting 3 Prices per Company (scenario_a.py)",
-  "overall_progress_percent": 45,
+  "current_stage": 5,
+  "current_stage_name": "Stage 5: Part A — Collecting 3 Prices per Company",
+  "next_stage_name": "Stage 6: Part B — Watching for Drops Below $70 (scenario_b.py + notification.py)",
+  "overall_progress_percent": 55,
   "last_updated": "2026-12-16",
   "stage_gate_status": {
-    "current_stage_id": 4,
-    "current_step": "Stage 4 Done — Ready for Your Check-In Before Stage 5"
+    "current_stage_id": 5,
+    "current_step": "Stage 5 Done — Ready for Your Check-In Before Stage 6"
   },
   "confirmed_decisions": [
     {
@@ -142,6 +142,14 @@
       "what_it_does": "Reads target prices and saves readings, alerts, decisions, and run summaries into 4 Excel tabs.",
       "technical_name": "excel_handler.py -> data/output/stock_market_results.xlsx",
       "status": "CURRENT"
+    },
+    {
+      "component": "Part A Collector (3 Readings/Company)",
+      "simple_problem": "Reading a stock price only once could miss how it moves—or save duplicate numbers if the webpage froze.",
+      "why_needed": "Collects 3 real updates per company and watches up to 30 seconds to detect frozen pages.",
+      "what_it_does": "Loops over all dropdown companies, waits 4s between reads, flags STALE_DATA if unchanged for 30s, and saves each row immediately.",
+      "technical_name": "scenario_a.py (run_scenario_a)",
+      "status": "CURRENT"
     }
   ],
   "stages": [
@@ -208,15 +216,19 @@
     {
       "stage_id": 5,
       "title": "Stage 5: Part A — Collecting 3 Prices per Company",
-      "status": "NEXT",
-      "simple_summary": "Loop through every company, collect 3 genuine readings 4 seconds apart, and watch up to 30 seconds to flag frozen prices.",
-      "technical_details": "Implement scenario_a.py with 30s stale-data watch flagging Status='STALE_DATA'.",
-      "evidence": []
+      "status": "DONE",
+      "simple_summary": "Built Part A to loop through all companies dynamically, collect 3 genuine live readings 4 seconds apart, flag frozen prices after 30s, and save each reading right away.",
+      "technical_details": "Implemented src/stock_market_automation/scenario_a.py (run_scenario_a, ScenarioAResult) and tests/test_stage5_scenario_a.py.",
+      "evidence": [
+        "All 4 Stage 5 unit & live integration tests passed in 34.25s",
+        "Live run captured 9 genuine refreshed USD readings across all 3 companies on rpachallenge.com",
+        "Verified frozen pages flag STALE_DATA ('Price is not changing') and bad reads log PRICE_ERROR without dropping later readings"
+      ]
     },
     {
       "stage_id": 6,
       "title": "Stage 6: Part B — Watching for Drops Below $70",
-      "status": "LOCKED",
+      "status": "NEXT",
       "simple_summary": "Keep a separate browser tab per company, check prices every 30 seconds, alert once on crossing below $70, and record recovery above $70.",
       "technical_details": "Implement scenario_b.py (multi-tab isolation + crossing_with_recovery state machine) and notification.py.",
       "evidence": []
@@ -346,11 +358,21 @@
     {
       "id": "TQ-05",
       "stage": 4,
-      "status": "OPEN",
+      "status": "ANSWERED",
       "simple_question": "When a brand-new company appears on the website and gets auto-added to your target-price Excel sheet, why do we leave its target price blank and set Active = FALSE instead of filling in $70.00 automatically?",
       "technical_context": "Related to register_unmatched_company() in excel_handler.py and AC-13 (missing expected price).",
+      "evaluation": "Correct — You hit the exact reason: guessing a target price would create false BUY or SELL decisions. Leaving it blank with Active = FALSE keeps it UNMATCHED until a human sets the real target.",
       "simple_deep_dive": "Because $70.00 would just be a guess—and a wrong target price would tell you to BUY or SELL for no reason! Leaving it blank with Active = FALSE keeps decisions honest (UNMATCHED) until a real person sets the approved target.",
       "technical_deep_dive": "register_unmatched_company() appends Active=FALSE and ExpectedPrice=None so read_expected_prices() skips it until curated while preventing duplicate placeholder rows."
+    },
+    {
+      "id": "TQ-06",
+      "stage": 5,
+      "status": "OPEN",
+      "simple_question": "In Part A, why do we save each price reading into Excel right away instead of waiting until all 9 readings finish?",
+      "technical_context": "Related to incremental result_store.append_price_reading(row) inside run_scenario_a().",
+      "simple_deep_dive": "Because if the internet drops or Chrome crashes on company #3, you still keep all the readings already saved for companies #1 and #2 instead of losing everything.",
+      "technical_deep_dive": "Calling result_store.append_price_reading() after each reading provides crash-safe checkpointing and satisfies Section 3.4 / AC-14 resilience."
     }
   ],
   "failure_scenarios": [
@@ -460,6 +482,12 @@
       "event": "Reviewed TQ-04 & Completed Stage 4: Excel Input/Output",
       "simple_detail": "Explained why strict price validation beats guessing on broken text, created your sample target-price Excel file, and built safe multi-sheet Excel saving.",
       "technical_detail": "Added excel_handler.py, config/expected_prices.xlsx, data/input/expected_prices_template.xlsx, and tests/test_stage4_excel.py."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Answered TQ-05 & Completed Stage 5: Part A Collector",
+      "simple_detail": "Validated your Stage 4 answer (Correct!) and built Part A to collect 3 fresh readings per company with 30s frozen-price detection.",
+      "technical_detail": "Recorded TQ-05 (Correct); added scenario_a.py and tests/test_stage5_scenario_a.py (live 9-reading check passed)."
     }
   ]
 }
