@@ -1,4 +1,13 @@
-"""Notification delivery for Scenario B threshold alerts (Stage 6)."""
+"""Notification delivery for Scenario B threshold alerts (Stage 6).
+
+Imports:
+- logging, dataclasses (Python standard library): logs alert events cleanly and returns
+  structured delivery metadata.
+- stock_market_automation.config_loader.NotificationConfig (internal module): checks whether
+  external channels (SMTP / AWS SNS) are disabled before dispatching.
+- stock_market_automation.exceptions.NotificationError (internal module): guards against
+  unapproved external notification runs prior to Stage 10.
+"""
 
 from __future__ import annotations
 

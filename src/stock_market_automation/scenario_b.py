@@ -1,4 +1,16 @@
-"""Scenario B: Multi-tab threshold monitoring and crossing/recovery alerts (Stage 6)."""
+"""Scenario B: Multi-tab threshold monitoring and crossing/recovery alerts (Stage 6).
+
+Imports:
+- threading, time, collections.abc, dataclasses, decimal.Decimal (Python standard library):
+  graceful stop events, non-overlapping 30s polling, and exact threshold math.
+- playwright.sync_api.Page (third-party ``playwright`` library): dedicated tab per company.
+- stock_market_automation.* (internal modules):
+  - ``browser.BrowserSession``: opens extra dedicated tabs so 3s counters never reset each other.
+  - ``config_loader``: company scope, per-company thresholds, and name normalization.
+  - ``excel_handler``: persists poll observations (``PriceReadings``) and events (``Alerts``).
+  - ``notification.LocalNotifier``: delivers crossing/recovery alerts locally without spam.
+  - ``scraper.StockMarketScraper``: reads live prices on each tab without re-clicking Search.
+"""
 
 from __future__ import annotations
 

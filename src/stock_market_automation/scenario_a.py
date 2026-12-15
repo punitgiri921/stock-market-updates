@@ -1,4 +1,15 @@
-"""Scenario A: Collect multiple refreshed price readings for every discovered company (Stage 5)."""
+"""Scenario A: Collect multiple refreshed price readings for every discovered company (Stage 5).
+
+Imports:
+- time, collections.abc, dataclasses, datetime (Python standard library): interval waits,
+  summary structures, and local capture timestamps.
+- playwright.sync_api.Page (third-party ``playwright`` library): active browser tab handle.
+- stock_market_automation.* (internal modules):
+  - ``config_loader``: Scenario A settings and company name normalization.
+  - ``exceptions``: handles ``StaleDataError``, ``SelectorError``, and ``PriceParseError`` per row.
+  - ``excel_handler``: appends each reading immediately to ``PriceReadings`` for crash safety.
+  - ``scraper``: shared reusable dropdown/price reader used across all scenarios.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,14 @@
-"""Custom exception hierarchy for Stock Market Automation."""
+"""Custom exception hierarchy for Stock Market Automation.
+
+Why separate exception classes exist:
+- Instead of catching a generic ``Exception``, each layer raises a specific error category
+  (configuration, browser navigation, DOM selector, price parsing, stale page, Excel lock,
+  or notification). That lets ``main.py`` retry transient web errors while stopping
+  immediately on broken configuration or a locked Excel workbook.
+
+Imports:
+- Built-in Python ``Exception`` base class only (no external imports).
+"""
 
 
 class StockAutomationError(Exception):

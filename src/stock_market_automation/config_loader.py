@@ -1,4 +1,12 @@
-"""Configuration loader and validator for Stock Market Automation."""
+"""Configuration loader and validator for Stock Market Automation.
+
+Imports:
+- json, re, dataclasses, decimal.Decimal, pathlib.Path, typing (Python standard library):
+  read JSON settings, normalize company names, represent immutable config objects,
+  and validate exact monetary thresholds using ``Decimal``.
+- stock_market_automation.exceptions.ConfigurationError (internal module):
+  fail fast with a clear error whenever config/config.json is missing or invalid.
+"""
 
 from __future__ import annotations
 

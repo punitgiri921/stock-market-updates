@@ -1,4 +1,14 @@
-"""Excel input/output handling for ExpectedPrices and results workbook (Stage 4)."""
+"""Excel input/output handling for ExpectedPrices and results workbook (Stage 4).
+
+Imports:
+- dataclasses, decimal.Decimal, pathlib.Path, typing (Python standard library): typed row
+  structures, exact money values, and filesystem paths.
+- openpyxl (third-party ``openpyxl`` library): reads ``ExpectedPrices`` and creates/appends
+  ``.xlsx`` worksheets (``PriceReadings``, ``Alerts``, ``Decisions``, ``RunSummary``).
+- stock_market_automation.* (internal modules):
+  - ``config_loader.normalize_company_name``: joins Excel rows despite spacing/period differences.
+  - ``exceptions.ExcelIOError``: surfaces locked workbooks or malformed sheets clearly.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,12 @@
-"""Strict monetary price and page timestamp parsing (Stage 3)."""
+"""Strict monetary price and page timestamp parsing (Stage 3).
+
+Imports:
+- re, dataclasses, datetime, decimal.Decimal (Python standard library): validate single-number
+  dollar text with regex, convert to exact base-10 ``Decimal`` (avoiding float rounding drift),
+  and parse displayed clock strings.
+- stock_market_automation.exceptions.PriceParseError (internal module): raised on blank,
+  ``NaN``, negative, or ambiguous text so bad data never triggers false alerts or decisions.
+"""
 
 from __future__ import annotations
 

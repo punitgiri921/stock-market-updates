@@ -1,4 +1,15 @@
-"""Reusable Playwright dropdown and stock price scraper (Stage 3)."""
+"""Reusable Playwright dropdown and stock price scraper shared by Scenarios A, B, and C (Stage 3).
+
+Imports:
+- time, dataclasses, datetime, decimal.Decimal (Python standard library): handle wait loops,
+  structured ``PriceRecord`` outputs, capture timestamps, and monetary values.
+- playwright.sync_api (third-party ``playwright`` library): interacts with live DOM elements.
+- stock_market_automation.* (internal modules):
+  - ``config_loader.normalize_company_name``: matches names despite extra spaces/periods.
+  - ``exceptions``: raises ``SelectorError``, ``PriceParseError``, or ``StaleDataError``.
+  - ``page_inspector``: reuses the single source of truth for verified Stage 0 selectors.
+  - ``price_parser.parse_price``: validates and converts raw price strings into ``Decimal``.
+"""
 
 from __future__ import annotations
 

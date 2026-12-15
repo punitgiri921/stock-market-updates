@@ -4,14 +4,14 @@
   "challenge_url": "https://rpachallenge.com/assets/rpaStockMarket/index.html",
   "repo_url": "https://github.com/punitgiri921/stock-market-updates.git",
   "coaching_mode": "Build + Teach + Gate",
-  "current_stage": 7,
-  "current_stage_name": "Stage 7: Part C — Making BUY / SELL / HOLD Decisions",
-  "next_stage_name": "Stage 8: Putting Everything Together & Logging (logger.py + main.py)",
-  "overall_progress_percent": 75,
+  "current_stage": 8,
+  "current_stage_name": "Stage 8: Putting Everything Together & Logging",
+  "next_stage_name": "Stage 9: Final Testing & Handover Report (AC-01..AC-15 + README)",
+  "overall_progress_percent": 85,
   "last_updated": "2026-12-16",
   "stage_gate_status": {
-    "current_stage_id": 7,
-    "current_step": "Stage 7 Done — Ready for Your Check-In Before Stage 8"
+    "current_stage_id": 8,
+    "current_step": "Stage 8 Done — Ready for Your Check-In Before Stage 9"
   },
   "confirmed_decisions": [
     {
@@ -166,6 +166,14 @@
       "what_it_does": "Matches normalized names, preserves original spelling, calculates difference %, flags UNMATCHED (+ auto-registers), and saves Decisions rows.",
       "technical_name": "scenario_c.py (run_scenario_c, evaluate_price_decision)",
       "status": "CURRENT"
+    },
+    {
+      "component": "Orchestrator, Rotating Logs & Dry-Run",
+      "simple_problem": "Running A, C, and B separately by hand is tedious, log files can grow huge over time, and testing without internet was hard.",
+      "why_needed": "One command runs everything with a shared Run ID, rotating log files, transient web retries, and an offline practice mode.",
+      "what_it_does": "Runs A -> C -> B sequentially (--scenario all), saves RunSummary, captures failure screenshots, and supports --dry-run.",
+      "technical_name": "logger.py + main.py (run_scenarios, _DryRunScraper)",
+      "status": "CURRENT"
     }
   ],
   "stages": [
@@ -268,17 +276,21 @@
     {
       "stage_id": 8,
       "title": "Stage 8: Putting Everything Together & Logging",
-      "status": "NEXT",
-      "simple_summary": "Connect Parts A, C, and B under one command with Run IDs, activity log files, retry logic, and a safe practice mode.",
-      "technical_details": "Implement logger.py and full orchestration in main.py (--scenario A/B/C/all, --dry-run, --headed/--headless).",
-      "evidence": []
+      "status": "DONE",
+      "simple_summary": "Connected Parts A, C, and B under one command with Run IDs, rotating log files, smart browser retries, failure screenshots, offline --dry-run practice mode, and clear import/block comments across every source file.",
+      "technical_details": "Implemented logger.py (RotatingFileHandler + RunIdFilter), full orchestration in main.py (run_scenarios, _DryRunScraper, RunSummary), added explanatory comments to all modules, and tests/test_stage8_orchestration.py.",
+      "evidence": [
+        "All 7 Stage 8 orchestration unit & live CLI tests passed in 14.01s",
+        "Verified --scenario all --dry-run runs A -> C -> B offline and populates all 4 Excel sheets + rotating log",
+        "Verified transient NavigationError retries cleanly while ExcelIOError and KeyboardInterrupt exit gracefully with RunSummary"
+      ]
     },
     {
       "stage_id": 9,
       "title": "Stage 9: Final Testing & Handover Report",
-      "status": "LOCKED",
+      "status": "NEXT",
       "simple_summary": "Run every acceptance test (happy paths and error drills), save sample Excel results, and write the final user guide.",
-      "technical_details": "Verify AC-01..AC-15 across unit + live integration tests and produce docs/test_report.md.",
+      "technical_details": "Verify AC-01..AC-15 across unit + live integration tests and produce docs/test_report.md + final README.md.",
       "evidence": []
     },
     {
@@ -338,6 +350,14 @@
       "level_1_simple": "Saving your work after every single price reading is like hitting 'Save' after every paragraph—if the power goes out halfway, you don't lose earlier readings. And if Excel is already open on your screen, the robot warns you politely instead of crashing.",
       "level_2_technical": "ExcelResultStore appends rows per call and persists PriceReadings, Alerts, Decisions, and RunSummary immediately, wrapping PermissionError in ExcelIOError.",
       "level_3_senior": "Validates ExpectedPrices against duplicate normalized keys and invalid numeric cells before Scenario C runs, preventing silent bad joins."
+    },
+    {
+      "id": "C-07",
+      "title": "Run IDs, Rotating Logs & Smart Retries",
+      "tag": "CURRENT",
+      "level_1_simple": "Every time you start the robot, it stamps a unique Run ID on its diary (log file) and Excel rows so you can trace any run later. If the log file gets too big, old copies rotate automatically—and if a webpage glitches once, it retries cleanly instead of giving up immediately.",
+      "level_2_technical": "configure_logging() sets up RotatingFileHandler (2 MB x 5 backups) with RunIdFilter; main.py runs Scenario A -> C -> B with retry on NavigationError/SelectorError and always writes RunSummary.",
+      "level_3_senior": "Distinguishing retryable browser blips from non-retryable user/file errors (ExcelIOError, ConfigurationError) prevents infinite retry loops while maximizing unattended resilience."
     }
   ],
   "technical_questions": [
@@ -412,11 +432,21 @@
     {
       "id": "TQ-08",
       "stage": 7,
-      "status": "OPEN",
+      "status": "ANSWERED",
       "simple_question": "Suppose your Excel target price for a company is in Euros (EUR), while the website shows US Dollars (USD). Why did we stop with a currency mismatch note instead of comparing 68 against 75 anyway?",
       "technical_context": "Related to currency mismatch guard in scenario_c.py.",
+      "evaluation": "Reviewed Together — Explained why comparing raw numbers across EUR and USD without conversion produces false BUY/SELL decisions.",
       "simple_deep_dive": "68 USD and 75 EUR are completely different amounts of money! Comparing raw numbers across different currencies without converting them would produce a completely wrong BUY or SELL decision.",
       "technical_deep_dive": "run_scenario_c() checks rec.currency.upper() == expected_entry.currency.upper() before Decimal comparison and records CURRENCY_MISMATCH if they differ."
+    },
+    {
+      "id": "TQ-09",
+      "stage": 8,
+      "status": "OPEN",
+      "simple_question": "Why does our orchestrator retry automatically if the website times out, yet stop right away without retrying if the Excel file is locked open?",
+      "technical_context": "Related to retry handling in main.py (NavigationError/SelectorError vs ExcelIOError).",
+      "simple_deep_dive": "A website timeout is often a temporary internet hiccup that works a few seconds later. An open Excel file won't close itself on a retry—a human has to close Excel first, so stopping with a clear message is much faster and safer.",
+      "technical_deep_dive": "run_scenarios() retries transient NavigationError/SelectorError up to max_retries, while immediately returning exit code 4 on ExcelIOError."
     }
   ],
   "failure_scenarios": [
@@ -544,6 +574,12 @@
       "event": "Answered TQ-07 & Completed Stage 7: Part C Decision Engine",
       "simple_detail": "Reviewed your real-world parallel insight on TQ-07 and built Part C to compute BUY/SELL/HOLD decisions and safely handle unknown companies or mismatched currencies.",
       "technical_detail": "Recorded TQ-07 (Partially Correct); added scenario_c.py and tests/test_stage7_scenario_c.py (6 tests passing in 12.80s)."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Reviewed TQ-08 & Completed Stage 8: Full Orchestration, Logging & Code Comments",
+      "simple_detail": "Explained why mixed currencies must not be compared raw, wired A -> C -> B together with rotating logs and --dry-run mode, and added clear explanatory comments in every Python file.",
+      "technical_detail": "Added logger.py, updated main.py, documented imports/blocks across all modules, and passed tests/test_stage8_orchestration.py (7/7)."
     }
   ]
 }

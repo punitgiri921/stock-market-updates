@@ -1,4 +1,15 @@
-"""Scenario C: Compare scraped prices against ExpectedPrices workbook (Stage 7)."""
+"""Scenario C: Compare scraped prices against ExpectedPrices workbook (Stage 7).
+
+Imports:
+- dataclasses, decimal (Python standard library): structured decision summaries and exact
+  ``Decimal`` difference/percentage calculations.
+- playwright.sync_api.Page (third-party ``playwright`` library): used when Scenario C runs standalone.
+- stock_market_automation.* (internal modules):
+  - ``config_loader``: decision labels (BUY/SELL/HOLD) and normalized company matching.
+  - ``excel_handler``: loads ``ExpectedPrices``, auto-registers ``UNMATCHED`` placeholders,
+    and saves rows into the ``Decisions`` worksheet.
+  - ``scraper.StockMarketScraper``: captures fresh prices if Scenario C is run without Scenario A.
+"""
 
 from __future__ import annotations
 

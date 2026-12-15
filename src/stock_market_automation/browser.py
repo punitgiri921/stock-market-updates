@@ -1,4 +1,13 @@
-"""Playwright Chromium lifecycle management for Stock Market Automation."""
+"""Playwright Chromium lifecycle management for Stock Market Automation.
+
+Imports:
+- datetime, pathlib.Path, typing (Python standard library): timestamp failure screenshots
+  and manage paths cleanly.
+- playwright.sync_api (third-party ``playwright`` library): launches Chromium, creates isolated
+  browser contexts/tabs, navigates pages, and captures PNG evidence.
+- stock_market_automation.exceptions.NavigationError (internal module): wraps Playwright
+  startup or page-load timeouts into a clear application-level error.
+"""
 
 from __future__ import annotations
 

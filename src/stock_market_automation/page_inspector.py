@@ -1,4 +1,13 @@
-"""Live page control discovery and diagnostic inspection (Stage 2)."""
+"""Live page control discovery and diagnostic inspection (Stage 2).
+
+Imports:
+- dataclasses, datetime, pathlib.Path (Python standard library): hold discovered page
+  metadata and save diagnostic inspection screenshots.
+- playwright.sync_api (third-party ``playwright`` library): checks visibility of DOM controls
+  and reads live ``select#country`` options via ``page.evaluate``.
+- stock_market_automation.exceptions.SelectorError (internal module): raised if any expected
+  control (dropdown, search button, price, or timestamp) is missing on the page.
+"""
 
 from __future__ import annotations
 
