@@ -15,7 +15,7 @@ from build_learning_tracker import build_trackers, render_html  # noqa: E402
 def test_learning_state_structure():
     state = json.loads((ROOT_DIR / "learning_state.json").read_text(encoding="utf-8"))
     assert state["coaching_mode"] == "Build + Teach + Gate"
-    assert state["current_stage"] >= 5
+    assert state["current_stage"] >= 6
     assert len(state["stages"]) == 11  # Stages 0..10
     assert state["stages"][0]["status"] == "DONE"
     assert state["stages"][1]["status"] == "DONE"
@@ -23,8 +23,9 @@ def test_learning_state_structure():
     assert state["stages"][3]["status"] == "DONE"
     assert state["stages"][4]["status"] == "DONE"
     assert state["stages"][5]["status"] == "DONE"
-    assert state["stages"][6]["status"] == "NEXT"
-    assert len(state["technical_questions"]) >= 6
+    assert state["stages"][6]["status"] == "DONE"
+    assert state["stages"][7]["status"] == "NEXT"
+    assert len(state["technical_questions"]) >= 7
     assert len(state["failure_scenarios"]) >= 5
 
 
