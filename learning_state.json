@@ -4,14 +4,14 @@
   "challenge_url": "https://rpachallenge.com/assets/rpaStockMarket/index.html",
   "repo_url": "https://github.com/punitgiri921/stock-market-updates.git",
   "coaching_mode": "Build + Teach + Gate",
-  "current_stage": 6,
-  "current_stage_name": "Stage 6: Part B — Watching for Drops Below $70",
-  "next_stage_name": "Stage 7: Part C — Making BUY / SELL / HOLD Decisions (scenario_c.py)",
-  "overall_progress_percent": 65,
+  "current_stage": 7,
+  "current_stage_name": "Stage 7: Part C — Making BUY / SELL / HOLD Decisions",
+  "next_stage_name": "Stage 8: Putting Everything Together & Logging (logger.py + main.py)",
+  "overall_progress_percent": 75,
   "last_updated": "2026-12-16",
   "stage_gate_status": {
-    "current_stage_id": 6,
-    "current_step": "Stage 6 Done — Ready for Your Check-In Before Stage 7"
+    "current_stage_id": 7,
+    "current_step": "Stage 7 Done — Ready for Your Check-In Before Stage 8"
   },
   "confirmed_decisions": [
     {
@@ -158,6 +158,14 @@
       "what_it_does": "Runs multi-tab 30s polling, tracks per-company state, logs alerts locally, and saves Alerts + PriceReadings rows.",
       "technical_name": "scenario_b.py + notification.py",
       "status": "CURRENT"
+    },
+    {
+      "component": "Part C Decision Engine",
+      "simple_problem": "Comparing live prices to Excel targets by hand is slow, and minor spelling differences or missing companies break simple lookups.",
+      "why_needed": "Automates exact BUY/SELL/HOLD comparisons without guessing on unknown companies or mixed currencies.",
+      "what_it_does": "Matches normalized names, preserves original spelling, calculates difference %, flags UNMATCHED (+ auto-registers), and saves Decisions rows.",
+      "technical_name": "scenario_c.py (run_scenario_c, evaluate_price_decision)",
+      "status": "CURRENT"
     }
   ],
   "stages": [
@@ -248,15 +256,19 @@
     {
       "stage_id": 7,
       "title": "Stage 7: Part C — Making BUY / SELL / HOLD Decisions",
-      "status": "NEXT",
-      "simple_summary": "Compare each company's latest price to your Excel target price to label BUY, SELL, or HOLD, and auto-add a starter row for unknown companies.",
-      "technical_details": "Implement scenario_c.py with normalized matching, original name preservation, and auto_register_unmatched.",
-      "evidence": []
+      "status": "DONE",
+      "simple_summary": "Built Part C to compare each company's latest valid price against your Excel target price (BUY below, SELL above, HOLD equal), auto-add unknown companies as disabled starter rows, and guard against mixed currencies.",
+      "technical_details": "Implemented scenario_c.py (run_scenario_c, evaluate_price_decision) and tests/test_stage7_scenario_c.py.",
+      "evidence": [
+        "All 6 Stage 7 unit & live integration tests passed in 12.80s",
+        "Verified normalized company matching joins 'Exenon UI  Pharma.' to 'Exenon UI Pharma' while keeping original spelling in Decisions",
+        "Verified unmatched companies record Status=UNMATCHED (no guess) and auto-append Active=FALSE rows once"
+      ]
     },
     {
       "stage_id": 8,
       "title": "Stage 8: Putting Everything Together & Logging",
-      "status": "LOCKED",
+      "status": "NEXT",
       "simple_summary": "Connect Parts A, C, and B under one command with Run IDs, activity log files, retry logic, and a safe practice mode.",
       "technical_details": "Implement logger.py and full orchestration in main.py (--scenario A/B/C/all, --dry-run, --headed/--headless).",
       "evidence": []
@@ -390,11 +402,21 @@
     {
       "id": "TQ-07",
       "stage": 6,
-      "status": "OPEN",
-      "simple_question": "In Part B, why do we open one separate browser tab for each monitored company instead of switching companies in a single tab every 30 seconds?",
+      "status": "ANSWERED",
+      "simple_question": "In Part B, why do we open one separate browser tab for each monitored company instead of switching companies inside a single tab every 30 seconds?",
       "technical_context": "Related to multi-tab isolation in run_scenario_b() vs GetSelectedValue() counter reset.",
+      "evaluation": "Partially Correct — Great real-world thinking: live stocks move in parallel, not one at a time. On this challenge page specifically, clicking Search also resets the single shared JS counter back to $78/$47/$81, so separate tabs prevent companies from resetting each other.",
       "simple_deep_dive": "Because clicking Search to switch companies resets the price back to its starting number ($78 for Exenon, $81 for Exxon). Separate tabs let each company's timer keep counting down naturally on its own.",
       "technical_deep_dive": "The page stores one global JS counter variable reset by GetSelectedValue(). Dedicated Playwright Page instances keep independent setInterval timers per company."
+    },
+    {
+      "id": "TQ-08",
+      "stage": 7,
+      "status": "OPEN",
+      "simple_question": "Suppose your Excel target price for a company is in Euros (EUR), while the website shows US Dollars (USD). Why did we stop with a currency mismatch note instead of comparing 68 against 75 anyway?",
+      "technical_context": "Related to currency mismatch guard in scenario_c.py.",
+      "simple_deep_dive": "68 USD and 75 EUR are completely different amounts of money! Comparing raw numbers across different currencies without converting them would produce a completely wrong BUY or SELL decision.",
+      "technical_deep_dive": "run_scenario_c() checks rec.currency.upper() == expected_entry.currency.upper() before Decimal comparison and records CURRENCY_MISMATCH if they differ."
     }
   ],
   "failure_scenarios": [
@@ -516,6 +538,12 @@
       "event": "Answered TQ-06 & Completed Stage 6: Part B Threshold Monitor",
       "simple_detail": "Validated your Stage 5 answer (Correct!) and built multi-tab 30s monitoring that watched Exenon cross below $70 live without alert spam.",
       "technical_detail": "Recorded TQ-06 (Correct); added scenario_b.py, notification.py, and tests/test_stage6_scenario_b.py (9 tests passing in 66.80s)."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Answered TQ-07 & Completed Stage 7: Part C Decision Engine",
+      "simple_detail": "Reviewed your real-world parallel insight on TQ-07 and built Part C to compute BUY/SELL/HOLD decisions and safely handle unknown companies or mismatched currencies.",
+      "technical_detail": "Recorded TQ-07 (Partially Correct); added scenario_c.py and tests/test_stage7_scenario_c.py (6 tests passing in 12.80s)."
     }
   ]
 }
