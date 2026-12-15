@@ -4,14 +4,14 @@
   "challenge_url": "https://rpachallenge.com/assets/rpaStockMarket/index.html",
   "repo_url": "https://github.com/punitgiri921/stock-market-updates.git",
   "coaching_mode": "Build + Teach + Gate",
-  "current_stage": 3,
-  "current_stage_name": "Stage 3: Reading Companies & Validating Prices",
-  "next_stage_name": "Stage 4: Reading & Writing Excel Workbooks (excel_handler.py)",
-  "overall_progress_percent": 36,
+  "current_stage": 4,
+  "current_stage_name": "Stage 4: Reading & Writing Excel Workbooks",
+  "next_stage_name": "Stage 5: Part A — Collecting 3 Prices per Company (scenario_a.py)",
+  "overall_progress_percent": 45,
   "last_updated": "2026-12-16",
   "stage_gate_status": {
-    "current_stage_id": 3,
-    "current_step": "Stage 3 Done — Ready for Your Check-In Before Stage 4"
+    "current_stage_id": 4,
+    "current_step": "Stage 4 Done — Ready for Your Check-In Before Stage 5"
   },
   "confirmed_decisions": [
     {
@@ -91,7 +91,7 @@
       "component": "Safe Handling of New Companies (Part C)",
       "simple_english": "If a brand-new company appears on the website and isn't in your Excel file yet, the robot will never guess BUY or SELL. Instead, it marks it 'UNMATCHED' and adds an empty row in your Excel file so you only have to type the target price next time.",
       "technical_details": "Satisfies AC-13 (no guessed decision) + auto_register_unmatched=true inserts an Active=FALSE row in ExpectedPrices.",
-      "status": "CONCEPT"
+      "status": "CURRENT"
     }
   ],
   "why_we_built_this": [
@@ -141,7 +141,7 @@
       "why_needed": "Saving after every reading protects your data, and handling locked files gives a friendly message instead of a crash.",
       "what_it_does": "Reads target prices and saves readings, alerts, decisions, and run summaries into 4 Excel tabs.",
       "technical_name": "excel_handler.py -> data/output/stock_market_results.xlsx",
-      "status": "NEXT"
+      "status": "CURRENT"
     }
   ],
   "stages": [
@@ -196,15 +196,19 @@
     {
       "stage_id": 4,
       "title": "Stage 4: Reading & Writing Excel Workbooks",
-      "status": "NEXT",
-      "simple_summary": "Create the target-price Excel file and build a safe saver that writes results after every reading and warns clearly if Excel is left open.",
-      "technical_details": "Create config/expected_prices.xlsx, template, and excel_handler.py (PriceReadings, Alerts, Decisions, RunSummary).",
-      "evidence": []
+      "status": "DONE",
+      "simple_summary": "Created your target-price Excel file (with clearly marked sample prices) and built a safe workbook handler that saves results one row at a time across 4 sheets and warns cleanly if Excel is left open.",
+      "technical_details": "Implemented excel_handler.py (ExpectedPrices validation, register_unmatched_company, ExcelResultStore for PriceReadings/Alerts/Decisions/RunSummary), generated config/expected_prices.xlsx & data/input/expected_prices_template.xlsx, and tests/test_stage4_excel.py.",
+      "evidence": [
+        "Generated ExpectedPrices workbooks with sample USD rows for all 3 discovered companies",
+        "Verified duplicate companies, invalid prices, and locked Excel files raise clean ExcelIOError messages",
+        "Verified multi-run appends preserve prior RunID rows across all 4 output worksheets"
+      ]
     },
     {
       "stage_id": 5,
       "title": "Stage 5: Part A — Collecting 3 Prices per Company",
-      "status": "LOCKED",
+      "status": "NEXT",
       "simple_summary": "Loop through every company, collect 3 genuine readings 4 seconds apart, and watch up to 30 seconds to flag frozen prices.",
       "technical_details": "Implement scenario_a.py with 30s stale-data watch flagging Status='STALE_DATA'.",
       "evidence": []
@@ -290,6 +294,14 @@
       "level_1_simple": "When you leave a room, you always turn off the lights—even if you tripped on the way out. Using a Python 'with' block ensures Chrome always shuts down cleanly even if the webpage crashes partway through.",
       "level_2_technical": "BrowserSession.__enter__/__exit__ closes every tracked Page, BrowserContext, Browser, and stops Playwright in close(), capturing a diagnostic screenshot first if inspection fails.",
       "level_3_senior": "Leaking Chromium processes on Windows or inside AWS containers causes out-of-memory crashes over scheduled runs. Supporting multiple Page tabs inside one BrowserSession also powers Stage 6 multi-company monitoring."
+    },
+    {
+      "id": "C-06",
+      "title": "Incremental Excel Saving & Lock Protection",
+      "tag": "CURRENT",
+      "level_1_simple": "Saving your work after every single price reading is like hitting 'Save' after every paragraph—if the power goes out halfway, you don't lose earlier readings. And if Excel is already open on your screen, the robot warns you politely instead of crashing.",
+      "level_2_technical": "ExcelResultStore appends rows per call and persists PriceReadings, Alerts, Decisions, and RunSummary immediately, wrapping PermissionError in ExcelIOError.",
+      "level_3_senior": "Validates ExpectedPrices against duplicate normalized keys and invalid numeric cells before Scenario C runs, preventing silent bad joins."
     }
   ],
   "technical_questions": [
@@ -324,11 +336,21 @@
     {
       "id": "TQ-04",
       "stage": 3,
-      "status": "OPEN",
+      "status": "ANSWERED",
       "simple_question": "Suppose the webpage glitches and shows two numbers side-by-side like '0.28 0.41%' or 'NaN'. Why is it safer for our price-reader to reject that reading instead of trying to guess a number out of it?",
       "technical_context": "Related to strict regex validation and Decimal.is_finite() in price_parser.py.",
+      "evaluation": "Reviewed Together — Explained why guessing '0.28' from broken/percentage text would trigger false <$70 alerts and bad BUY decisions, so strict rejection protects downstream rules.",
       "simple_deep_dive": "If the robot guessed '0.28' from an error or percentage text, Part B would fire a fake 'below $70!' alert and Part C would tell you to BUY based on garbage data. Rejecting weird text safely protects every alert and decision.",
       "technical_deep_dive": "parse_price() enforces a strict single-currency regex plus Decimal.is_finite() >= 0 and raises PriceParseError rather than stripping arbitrary characters."
+    },
+    {
+      "id": "TQ-05",
+      "stage": 4,
+      "status": "OPEN",
+      "simple_question": "When a brand-new company appears on the website and gets auto-added to your target-price Excel sheet, why do we leave its target price blank and set Active = FALSE instead of filling in $70.00 automatically?",
+      "technical_context": "Related to register_unmatched_company() in excel_handler.py and AC-13 (missing expected price).",
+      "simple_deep_dive": "Because $70.00 would just be a guess—and a wrong target price would tell you to BUY or SELL for no reason! Leaving it blank with Active = FALSE keeps decisions honest (UNMATCHED) until a real person sets the approved target.",
+      "technical_deep_dive": "register_unmatched_company() appends Active=FALSE and ExpectedPrice=None so read_expected_prices() skips it until curated while preventing duplicate placeholder rows."
     }
   ],
   "failure_scenarios": [
@@ -432,6 +454,12 @@
       "event": "Answered TQ-03 & Completed Stage 3: Shared Price Scraper",
       "simple_detail": "Evaluated your Stage 2 check-in answer and built the reusable price-reader that discovers companies, clicks Search, waits for live updates, and validates dollar amounts.",
       "technical_detail": "Recorded TQ-03 evaluation (Partially Correct); added price_parser.py, scraper.py, and tests/test_stage3_scraper.py (39 tests passing)."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Reviewed TQ-04 & Completed Stage 4: Excel Input/Output",
+      "simple_detail": "Explained why strict price validation beats guessing on broken text, created your sample target-price Excel file, and built safe multi-sheet Excel saving.",
+      "technical_detail": "Added excel_handler.py, config/expected_prices.xlsx, data/input/expected_prices_template.xlsx, and tests/test_stage4_excel.py."
     }
   ]
 }
