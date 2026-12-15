@@ -597,6 +597,12 @@
       "event": "Video Course Phase A: Complete Blueprints, Diagrams & 13 Scripts Ready",
       "simple_detail": "Analyzed every file in the codebase and created your course outline, glossary, 4 high-resolution visual diagrams, step-by-step execution guide, and 13 video scripts for review before recording Video 01.",
       "technical_detail": "Created learning/video_course/ (README.md, course_outline.md, architecture_map.md, dependency_map.md, data_flow.md, glossary.md, 4 PNG diagrams, 13 video_scripts/*.md)."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Video Course Phase B/C: Built & Verified Prototype Video 01",
+      "simple_detail": "Built the reusable visual video course generator and rendered your first full Chapter 01 prototype video (10m 22s) with live browser recording, VS Code code trace, real terminal/Excel demos, synced voiceover, and captions for your review.",
+      "technical_detail": "Created build_course_video.py & chapters/ch01_project_overview.py; generated 1920x1080 H.264/AAC MP4 (622.65s, 30.2 MB) + 01_project_overview.srt; verified streams via ffprobe, volumedetect (-23.0 dB), 4 visual frame checks, and 67/67 fast pytest unit tests."
     }
   ]
 }

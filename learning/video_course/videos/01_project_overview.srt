@@ -1,0 +1,199 @@
+1
+00:00:00,000 --> 00:00:13,062
+Welcome to Chapter 1 of our visual developer course on Stock Market Automation. Instead of treating this repository like black-box magic, we will trace how real modules collaborate inside Python.
+
+2
+00:00:13,242 --> 00:00:27,064
+Imagine watching stock prices manually all morning: opening the dropdown, clicking Search every four seconds, typing prices into Excel, comparing targets, and staring constantly for a seventy dollar drop.
+
+3
+00:00:27,244 --> 00:00:36,111
+Here is the live challenge site running in Chrome right now. Notice what happens when our script picks Exenon UI Pharma and clicks Search.
+
+4
+00:00:36,291 --> 00:00:46,239
+Look closely at the browser clock field right after clicking Search. It briefly flashes an old October 2021 date before ticking to today.
+
+5
+00:00:46,419 --> 00:00:58,461
+The application automates three distinct scenarios during a run: collecting historical readings, comparing targets against Excel, and monitoring continuously for threshold crossings.
+
+6
+00:00:58,641 --> 00:01:09,504
+Beginners often put an entire automation inside one huge script. When Excel formatting breaks, editing line nine hundred risks breaking browser login too.
+
+7
+00:01:09,684 --> 00:01:20,226
+In VS Code, all production Python modules sit under src/stock_market_automation/, while editable business rules stay neatly inside config.
+
+8
+00:01:20,406 --> 00:01:31,394
+The bottom half of config.json wires Scenario C's workbook path, the default execution order A then C then B, output file, and rotating logs.
+
+9
+00:01:31,574 --> 00:01:43,066
+Two tiny root files glue the repository together: pyproject.toml tells Python and pytest to import from src, while .gitignore protects secrets.
+
+10
+00:01:43,246 --> 00:01:56,378
+Whenever you feel lost in the workspace, remember four buckets: code lives in src, rules live in config, automated proof lives in tests, and outputs land in data output and logs.
+
+11
+00:01:56,558 --> 00:02:08,140
+Our system architecture diagram reads cleanly from left to right. Configuration rules and error types sit on the far left, and finished Excel workbooks come out on the right.
+
+12
+00:02:08,320 --> 00:02:20,572
+Layer 1 holds config_loader.py and exceptions.py. At startup, config_loader validates every field into read-only dataclasses before a browser ever opens.
+
+13
+00:02:20,752 --> 00:02:33,519
+Layer 2 contains main.py, logger.py, browser.py, and page_inspector.py. Think of main.py as the coordinator and BrowserSession as the Chrome driver.
+
+14
+00:02:33,699 --> 00:02:46,597
+Layer 3 is the heart of reuse. StockMarketScraper and price_parser.py handle clicking, waiting, and validating text so Scenarios A, B, and C share identical logic.
+
+15
+00:02:46,777 --> 00:02:58,209
+Finally, Layer 4 writes permanent records. ExcelResultStore appends every single reading, alert, decision, and run summary immediately to disk.
+
+16
+00:02:58,389 --> 00:03:10,981
+Notice a key architectural pattern: scenarios do not construct ExcelResultStore or launch Playwright themselves. Instead, main.py creates helpers once and passes them in.
+
+17
+00:03:11,161 --> 00:03:20,184
+When you type python -m stock_market_automation.main, execution starts at the bottom line raising SystemExit of main.py.
+
+18
+00:03:20,364 --> 00:03:34,211
+Notice lines 455 to 460: CLI flags like headless or threshold overrides apply via dataclasses dot replace, and any invalid config immediately returns exit code 2.
+
+19
+00:03:34,391 --> 00:03:45,478
+If --check-config was requested, main prints the validated summary and exits zero. Otherwise, it stamps a fresh RunID and wires up logging.
+
+20
+00:03:45,658 --> 00:03:57,530
+Lines 479 through 504 route the command cleanly: --inspect opens the page just to audit selectors, while --scenario launches run_scenarios.
+
+21
+00:03:57,710 --> 00:04:07,638
+Here is actual output captured from running --check-config and --inspect against the live page, confirming all three companies and selectors.
+
+22
+00:04:07,818 --> 00:04:21,050
+Before diving into run_scenarios, pause to distinguish four Python actions visually: creating a helper once, passing it into functions, calling its methods, and receiving a return object.
+
+23
+00:04:21,230 --> 00:04:36,152
+Now trace lines 259 to 284 of main.py. Right at the top of run_scenarios, it builds scenario_list, creates store and notifier, and initializes shared state.
+
+24
+00:04:36,332 --> 00:04:47,209
+Lines 300 to 311 enter the retry loop, create StockMarketScraper, and open BrowserSession using Python's with statement so Chrome always closes cleanly.
+
+25
+00:04:47,389 --> 00:05:02,026
+Now execution enters Scenario A at line 318. Look at every argument passed in: the open browser page, run_id, Scenario A config, scraper, and result_store.
+
+26
+00:05:02,206 --> 00:05:13,643
+When run_scenario_a finishes, it returns a ScenarioAResult object into res_a. Line 329 immediately merges those fresh readings into latest_valid_by_company.
+
+27
+00:05:13,823 --> 00:05:28,660
+Next, at line 338, Scenario C receives those saved prices through latest_records. Because Scenario A just scraped every company cleanly, Scenario C evaluates targets immediately.
+
+28
+00:05:28,840 --> 00:05:42,782
+Look at line 367: Scenario B receives two extra objects that A and C did not need — session, so it can open isolated browser tabs, and notifier, to emit alerts.
+
+29
+00:05:42,962 --> 00:05:54,460
+Look at our execution flow diagram to lock in the full timeline: from startup validation and browser creation through Scenarios A, C, and B down to RunSummary.
+
+30
+00:05:54,640 --> 00:06:05,438
+After breaking out of the retry loop, the with block automatically triggers BrowserSession dot exit to close Chrome, and line 424 writes the RunSummary row.
+
+31
+00:06:05,618 --> 00:06:16,170
+This three-panel chart captures what actually happens when the automation runs against the challenge page, where prices start high after Search and tick down every three seconds.
+
+32
+00:06:16,350 --> 00:06:30,122
+Scenario A never hardcodes company names. It reads the dropdown options live, selects each company, waits four seconds between readings, and watches up to thirty seconds for stalled refreshes.
+
+33
+00:06:30,302 --> 00:06:44,079
+Scenario C joins live actual prices against config expected_prices dot xlsx using normalized names, applying strict Decimal comparisons and registering unseen companies safely as inactive.
+
+34
+00:06:44,259 --> 00:06:57,761
+Remember what happened when we tested Search live? Every Search click resets Exenon's price back to $78.00! Scenario B solves this by keeping one isolated browser tab per company.
+
+35
+00:06:57,941 --> 00:07:12,588
+Look at lines 53 to 79 of scenario_b.py. Strictly below threshold triggers CROSSING_BELOW once, subsequent polls while still below stay silent, and returning to $70 triggers RECOVERY.
+
+36
+00:07:12,768 --> 00:07:25,594
+Lines 57 to 70 of price_parser.py show why financial comparisons use Python's Decimal instead of floats, and why bad strings like NaN fail loudly before reaching Scenario B.
+
+37
+00:07:25,774 --> 00:07:40,191
+Notice lines 300 to 301 of main.py again. When you pass --dry-run, main swaps real Playwright classes for lightweight _DryRunSession and _DryRunScraper fakes.
+
+38
+00:07:40,371 --> 00:07:54,198
+Watch what prints when we run --scenario all --dry-run: one RunID guides Scenario A's nine readings, Scenario C's three comparisons, and Scenario B's two crossing alerts.
+
+39
+00:07:54,378 --> 00:08:07,365
+Now let's inspect real rows from our live headless run in data/output/stock_market_results.xlsx. First, PriceReadings records every tick with Currency and Status.
+
+40
+00:08:07,545 --> 00:08:22,272
+Next, the Decisions tab shows Scenario C comparing Scenario A's latest prices against ExpectedPrices: Exenon at 76.25 vs 75 became SELL, while Wex and Exxon became BUY.
+
+41
+00:08:22,452 --> 00:08:33,675
+Across three live 30-second Scenario B cycles, all three companies crossed below seventy dollars once each, producing three CROSSING_BELOW rows and a SUCCESS RunSummary.
+
+42
+00:08:33,855 --> 00:08:44,642
+Why save after every single reading instead of holding rows in memory until the end? Because if your laptop reboots during cycle three, earlier rows stay safe.
+
+43
+00:08:44,822 --> 00:08:56,429
+Look at all 43 lines of exceptions.py. Instead of catching generic Exception blindly, each failure domain raises its own subclass under StockAutomationError.
+
+44
+00:08:56,609 --> 00:09:11,321
+Lines 393 to 417 of main.py show this policy in code: browser errors capture a PNG and retry, Excel locks exit 4, and Ctrl+C saves an INTERRUPTED summary.
+
+45
+00:09:11,501 --> 00:09:22,669
+An experienced engineer never pretends one architecture is perfect forever. Look at four key design choices, what alternatives exist, and when we would switch.
+
+46
+00:09:22,849 --> 00:09:34,526
+Whenever you open an unfamiliar function in this repository, use four VS Code tools instead of guessing: Go to Definition, Find References, Breakpoints, and Step Into.
+
+47
+00:09:34,706 --> 00:09:47,918
+Professional documentation always distinguishes working code from deferred features. Everything in Stages 0 to 9 passes locally, while AWS cloud deployment stays intentionally deferred.
+
+48
+00:09:48,098 --> 00:09:59,040
+This overview gave you the big picture. Once you review and approve this prototype format, Chapters 2 through 13 will zoom into every single module one by one.
+
+49
+00:09:59,220 --> 00:10:07,853
+Pause the video here and try answering these four check-in questions in your own words before checking Instructor Notes in course_outline.md.
+
+50
+00:10:08,033 --> 00:10:22,475
+Your hands-on challenge before Chapter 2: open main.py at line 259, run the dry-run command yourself, and check your answers inside Section 4 of course_outline.md. Thanks for watching!

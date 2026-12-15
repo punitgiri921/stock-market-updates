@@ -8,6 +8,7 @@ desktop.ini
 logs/*.log
 screenshots/*.png
 data/output/*.xlsx
+learning/video_course/videos/*.mp4
 !data/output/.gitkeep
 !logs/.gitkeep
 !screenshots/.gitkeep
