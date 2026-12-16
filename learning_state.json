@@ -608,7 +608,7 @@
       "date": "2026-12-16",
       "event": "Added Non-Technical Flow Diagram for Stakeholder Walkthroughs",
       "simple_detail": "Created a jargon-free, 6-step plain-English visual flow diagram explaining how the robot reads your rules, checks prices, alerts once below $70, saves 4 Excel tabs, and protects against mistakes.",
-      "technical_detail": "Rendered 1920x1080 PNG at learning/video_course/diagrams/non_technical_flow.png (368,293 bytes), visually verified, and linked from README.md & docs/architecture_and_flow.md."
+      "technical_detail": "Rendered 1920x1080 PNG at learning/video_course/diagrams/non_technical_flow.png (367,843 bytes), visually verified, and linked from README.md & docs/architecture_and_flow.md."
     }
   ]
 }
