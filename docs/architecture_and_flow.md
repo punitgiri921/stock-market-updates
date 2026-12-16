@@ -5,6 +5,9 @@
 
 ![Stock Market Automation — Visual Guide to Scenarios A, B & C](./scenarios_visual_guide.png)
 
+> **Non-Technical Overview Diagram:** Need to explain how this automation works to someone without coding background? Open [non_technical_flow.png](../learning/video_course/diagrams/non_technical_flow.png):
+> ![How Stock Market Automation Works — Simple Guide for Non-Technical Readers](../learning/video_course/diagrams/non_technical_flow.png)
+
 ---
 
 ## 1. Overall System Architecture
@@ -175,3 +178,4 @@ flowchart TD
 |---|---|---|
 | 2026-12-08 | Initial baseline architecture and `A -> C -> B` execution flow created from Stage 0 discovery and Stage 1 scaffold. | Sections 1, 2, 3 |
 | 2026-12-08 | Added automatic multi-company monitoring (per-company tab isolation + `company_scope` + `default_threshold`/`company_thresholds`) in Scenario B and automatic `UNMATCHED` placeholder registration (`auto_register_unmatched`) in Scenario C. | Sections 1, 2, 3 |
+| 2026-12-16 | Added plain-English `non_technical_flow.png` visual guide for business/non-technical readers. | Overview Header |

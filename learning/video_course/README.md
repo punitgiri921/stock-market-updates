@@ -2,7 +2,7 @@
 
 Welcome! This self-paced visual course teaches you **how professional Python automation applications are designed, connected, executed, debugged, and tested** using your actual [`stock-market-updates`](https://github.com/punitgiri921/stock-market-updates) codebase.
 
-> **Current Phase:** **Phase A (Repository Analysis, Blueprints, Diagrams & Scripts)** — awaiting your review before recording the **Phase B prototype video** (`videos/01_project_overview.mp4`).
+> **Current Phase:** **Phase B Prototype Ready for Review** (`videos/01_project_overview.mp4` + `01_project_overview.srt`) plus new **Non-Technical Flow Diagram** (`diagrams/non_technical_flow.png`). Chapters `02`–`13` await your prototype feedback.
 
 ---
 
@@ -27,9 +27,9 @@ Every topic follows this sequence:
 | [dependency_map.md](dependency_map.md) | Complete folder tree, exact import graph, call graph, class relationships & implemented vs future audit | Phase A Ready |
 | [data_flow.md](data_flow.md) | Step-by-step execution trace of `--scenario all --headless`, object flow & VS Code debugging guide | Phase A Ready |
 | [glossary.md](glossary.md) | 24 core engineering terms explained simply with exact codebase examples | Phase A Ready |
-| [diagrams/](diagrams/) | 4 high-resolution PNG diagrams (`system_architecture.png`, `execution_flow.png`, `module_dependencies.png`, `data_flow.png`) | Phase A Ready |
+| [diagrams/](diagrams/) | 5 high-resolution PNG diagrams (`non_technical_flow.png`, `system_architecture.png`, `execution_flow.png`, `module_dependencies.png`, `data_flow.png`) | Phase A/B Ready |
 | [video_scripts/](video_scripts/) | Narration + visual cues + highlighted code scripts for Chapters `01` through `13` | Phase A Ready |
-| `videos/` | Actual playable `.mp4` chapters (starting with `01_project_overview.mp4` in **Phase B**) | Pending Phase A Approval |
+| `videos/` | Actual playable `.mp4` + `.srt` chapters (`01_project_overview.mp4` rendered locally & `.srt` synced; `02`–`13` await approval) | Phase B Prototype Ready |
 
 ---
 

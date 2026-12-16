@@ -603,6 +603,12 @@
       "event": "Video Course Phase B/C: Built & Verified Prototype Video 01",
       "simple_detail": "Built the reusable visual video course generator and rendered your first full Chapter 01 prototype video (10m 22s) with live browser recording, VS Code code trace, real terminal/Excel demos, synced voiceover, and captions for your review.",
       "technical_detail": "Created build_course_video.py & chapters/ch01_project_overview.py; generated 1920x1080 H.264/AAC MP4 (622.65s, 30.2 MB) + 01_project_overview.srt; verified streams via ffprobe, volumedetect (-23.0 dB), 4 visual frame checks, and 67/67 fast pytest unit tests."
+    },
+    {
+      "date": "2026-12-16",
+      "event": "Added Non-Technical Flow Diagram for Stakeholder Walkthroughs",
+      "simple_detail": "Created a jargon-free, 6-step plain-English visual flow diagram explaining how the robot reads your rules, checks prices, alerts once below $70, saves 4 Excel tabs, and protects against mistakes.",
+      "technical_detail": "Rendered 1920x1080 PNG at learning/video_course/diagrams/non_technical_flow.png (368,293 bytes), visually verified, and linked from README.md & docs/architecture_and_flow.md."
     }
   ]
 }
