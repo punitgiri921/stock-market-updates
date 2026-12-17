@@ -635,16 +635,16 @@
     {
       "date": "2026-12-18",
       "event": "Step 1 S3 Bucket Created (stock-market-automation-218133495149-ap-south) & Real-World Examples",
-      "simple_detail": "Recorded your newly created S3 bucket 'stock-market-automation-218133495149-ap-south' as PROVISIONED, updated all scripts/steps to match its exact name, replaced analogies with concrete real-world industry examples, and prepared Step 2 (CloudFront).",
-      "technical_detail": "Marked Step 1 PROVISIONED for 'stock-market-automation-218133495149-ap-south', swapped analogy_example -> real_world_example across all 8 steps, and set Step 2 CloudFront origin to the new bucket."
+      "simple_detail": "Replaced analogies with concrete real-world industry examples, separated permanent Console/CLI/SDK/CDK creation steps from your verification notes, and recorded that your new bucket 'stock-market-automation-218133495149-ap-south' currently sits in Sydney (ap-southeast-2).",
+      "technical_detail": "Added provisioning_notes field to _render_aws_provisioning() so original step-by-step instructions stay preserved alongside live provisioning status in learning_state.json."
     }
   ],
   "aws_provisioning": {
-    "simple_overview": "You are provisioning AWS manually step by step in Console UI. Every resource card below explains WHY it exists (Purpose + Real-World Example), HOW our Stock Market project uses it, and lets you switch between Console UI, AWS CLI, Python SDK (boto3), and AWS CDK.",
+    "simple_overview": "You are provisioning AWS manually step by step in Console UI. Every resource card below keeps its permanent step-by-step instructions (Console, CLI, SDK, CDK) alongside a separate box showing what we actually provisioned and verified.",
     "environment_summary": {
       "AWS Account ID": "218133495149 (IAM user: punitgiri921)",
       "Primary Region": "ap-south-1 (Asia Pacific Mumbai)",
-      "S3 Bucket (Step 1)": "stock-market-automation-218133495149-ap-south (PROVISIONED)",
+      "S3 Bucket (Step 1)": "stock-market-automation-218133495149-ap-south (Currently ap-southeast-2 in Console screenshot)",
       "Daily Schedule": "9:00 AM IST daily -> cron(30 3 * * ? *)",
       "Option A Web Link": "Private S3 bucket + CloudFront HTTPS (default root: index.html)",
       "Alert Channel": "Amazon SNS Email Subscription ($70.00 crossing & recovery)"
@@ -654,18 +654,30 @@
         "step_no": 1,
         "service": "Amazon S3",
         "resource_label": "Private Storage Bucket",
-        "status": "PROVISIONED",
+        "status": "IN_PROGRESS",
         "simple_purpose": "Permanent cloud object storage that saves files reliably outside temporary compute containers.",
         "real_world_example": "Companies like Netflix, Airbnb, and e-commerce platforms store uploaded user photos, PDF invoices, CSV exports, and backups in Amazon S3 so their application servers can restart or shut down anytime without losing files.",
         "project_use_case": "Stores your Target Price sheet (input/expected_prices.xlsx), appends new daily results into output/stock_market_results.xlsx, archives logs & failure PNGs, and holds index.html + workbook downloads for CloudFront.",
-        "exact_configuration": "PROVISIONED: stock-market-automation-218133495149-ap-south | Created: 2026-12-18 | Ensure Region=ap-south-1, BlockAllPublicAccess=ON, Versioning=Enabled, and input/expected_prices.xlsx is uploaded inside input/.",
+        "exact_configuration": "Observed in Screenshot (2026-12-18 00:23:05 IST): stock-market-automation-218133495149-ap-south | Region in Screenshot: Asia Pacific (Sydney) ap-southeast-2 | Confirm: keep ap-southeast-2 OR recreate selecting ap-south-1 inside Create bucket form",
+        "provisioning_notes": [
+          "Created bucket: stock-market-automation-218133495149-ap-south (screenshot 2026-12-18 00:23:05 IST).",
+          "Region check from screenshot: AWS Region shows 'Asia Pacific (Sydney) ap-southeast-2'. Inside the S3 Create bucket form, the AWS Region dropdown under General configuration must be changed explicitly to Asia Pacific (Mumbai) ap-south-1 if you want Mumbai.",
+          "Either choice works: (A) Recreate once with AWS Region = ap-south-1 inside the Create bucket dropdown (keeps all services in Mumbai), OR (B) Keep Sydney ap-southeast-2 for S3 (works fine with CloudFront & boto3).",
+          "Verify folder 'input/' contains your uploaded config/expected_prices.xlsx inside the final bucket."
+        ],
         "methods": {
           "console": {
-            "when_to_use": "Best when learning AWS visually for the first time — click through every option on screen.",
+            "when_to_use": "Best when learning AWS visually for the first time — permanent click-by-click instructions.",
             "steps": [
-              "Created new bucket: stock-market-automation-218133495149-ap-south (confirm AWS Region shows Asia Pacific Mumbai ap-south-1 and 'Block all public access' is ON).",
-              "Confirm inside the bucket: folder 'input/' contains config/expected_prices.xlsx uploaded from your PC.",
-              "You can safely delete the earlier Sydney bucket once confirmed so only stock-market-automation-218133495149-ap-south remains."
+              "1. Open AWS Console -> search 'S3' -> click the orange 'Create bucket' button.",
+              "2. General configuration -> AWS Region dropdown INSIDE THE FORM: select 'Asia Pacific (Mumbai) ap-south-1' (do not rely only on the top-right bar!).",
+              "3. Bucket type: keep 'General purpose'.",
+              "4. Bucket name: enter 'stock-market-automation-218133495149-ap-south' (or another unique lowercase name).",
+              "5. Object Ownership: keep 'ACLs disabled (recommended)'.",
+              "6. Block Public Access settings: keep 'Block all public access' CHECKED (ON) — CloudFront OAC will serve index.html safely later.",
+              "7. Bucket Versioning: select 'Enable' | Encryption: keep 'SSE-S3' + Bucket Key Enable | Object Lock: Disable.",
+              "8. Click orange 'Create bucket'.",
+              "9. Open the bucket -> click 'Create folder' -> name it 'input' -> open 'input/' -> click 'Upload' -> add 'config/expected_prices.xlsx' -> Upload."
             ]
           },
           "cli": {

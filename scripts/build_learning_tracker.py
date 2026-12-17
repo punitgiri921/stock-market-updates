@@ -289,6 +289,17 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
             else ""
         )
 
+        notes_list = st.get("provisioning_notes", [])
+        notes_html = ""
+        if notes_list:
+            note_items = "".join(f"<li>{_esc(n)}</li>" for n in notes_list)
+            notes_html = (
+                f"<div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'>"
+                f"<div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div>"
+                f"<ul style='margin-top:0.4rem; margin-bottom:0;'>{note_items}</ul>"
+                f"</div>"
+            )
+
         step_rows.append(
             f"""
             <div class="card">
@@ -302,6 +313,7 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
                 </div>
                 {context_grid}
                 {method_block}
+                {notes_html}
                 {_tech_box(st['exact_configuration'], "Configuration & Status Record")}
             </div>
             """
