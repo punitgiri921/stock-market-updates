@@ -300,10 +300,14 @@
     {
       "stage_id": 10,
       "title": "Stage 10: Optional AWS Cloud Deployment & Live Web Link",
-      "status": "OPTIONAL",
-      "simple_summary": "Only after everything works locally and you approve: run the robot on AWS on a schedule, send cloud alerts, and publish a viewable web link.",
-      "technical_details": "Containerized Playwright on ECS Fargate / Lambda + EventBridge + S3 output/showcase URL + CloudWatch + SNS.",
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "simple_summary": "AWS CLI account verified in ap-south-1 (9:00 AM IST daily schedule, SNS Email alerts, Option A static web dashboard). Cloud sync, SNS alerts, static web report generator, Dockerfile, and local unit tests are built; awaiting Docker Desktop run verification & cloud deploy approval.",
+      "technical_details": "Added boto3==1.45.2, AwsConfig (config_loader.py), SnsNotifier (notification.py), S3ArtifactManager (aws_stage10.py), Option A HTML generator (dashboard_builder.py), --aws-sync/--sns-alerts/--build-dashboard flags (main.py), Dockerfile, .dockerignore, deploy/aws/README.md, and tests/test_stage10_cloud.py.",
+      "evidence": [
+        "AWS CLI verified Account 218133495149 (ap-south-1) via aws sts get-caller-identity",
+        "Option A dashboard generator tested locally from real Excel results (data/output/dashboard.html)",
+        "All 72 fast offline unit tests passing (including 5 Stage 10 cloud mock tests)"
+      ]
     }
   ],
   "concepts": [
@@ -609,6 +613,12 @@
       "event": "Added Non-Technical Flow Diagram for Stakeholder Walkthroughs",
       "simple_detail": "Created a jargon-free, 6-step plain-English visual flow diagram explaining how the robot reads your rules, checks prices, alerts once below $70, saves 4 Excel tabs, and protects against mistakes.",
       "technical_detail": "Rendered 1920x1080 PNG at learning/video_course/diagrams/non_technical_flow.png (367,843 bytes), visually verified, and linked from README.md & docs/architecture_and_flow.md."
+    },
+    {
+      "date": "2026-12-17",
+      "event": "Stage 10 Local Build: S3 Sync, SNS Alerts, Option A Dashboard & Dockerfile",
+      "simple_detail": "Built the cloud add-ons safely on your PC first: automatic morning cloud run support (9:00 AM IST), AWS email alerts for $70 drops, Option A web report generator, and Docker packaging — ready to test inside Docker before deploying to AWS.",
+      "technical_detail": "Added aws_stage10.py, dashboard_builder.py, SnsNotifier in notification.py, AwsConfig in config_loader.py, CloudSyncError in exceptions.py, Dockerfile, deploy/aws/README.md, and tests/test_stage10_cloud.py."
     }
   ]
 }

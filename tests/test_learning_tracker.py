@@ -27,7 +27,7 @@ def test_learning_state_structure():
     assert state["stages"][7]["status"] == "DONE"
     assert state["stages"][8]["status"] == "DONE"
     assert state["stages"][9]["status"] == "DONE"
-    assert state["stages"][10]["status"] == "OPTIONAL"
+    assert state["stages"][10]["status"] in {"OPTIONAL", "IN_PROGRESS", "DONE"}
     assert len(state["technical_questions"]) >= 9
     assert len(state["failure_scenarios"]) >= 5
 

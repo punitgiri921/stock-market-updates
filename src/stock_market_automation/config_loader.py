@@ -11,8 +11,9 @@ Imports:
 from __future__ import annotations
 
 import json
+import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -134,6 +135,22 @@ class LoggingConfig:
 
 
 @dataclass(frozen=True)
+class AwsConfig:
+    """Optional Stage 10 AWS cloud deployment & static web showcase settings."""
+
+    enabled: bool = False
+    region: str = "ap-south-1"
+    s3_bucket: str = ""
+    s3_results_key: str = "output/stock_market_results.xlsx"
+    s3_expected_prices_key: str = "input/expected_prices.xlsx"
+    s3_dashboard_key: str = "index.html"
+    s3_downloads_prefix: str = "downloads"
+    sns_topic_arn: str = ""
+    schedule_cron_utc: str = "cron(30 3 * * ? *)"
+    schedule_description: str = "9:00 AM IST daily"
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Top-level validated configuration container."""
 
@@ -145,6 +162,7 @@ class AppConfig:
     output: OutputConfig
     notifications: NotificationConfig
     logging: LoggingConfig
+    aws: AwsConfig = field(default_factory=AwsConfig)
 
 
 def _require_section(raw: dict[str, Any], key: str) -> dict[str, Any]:
@@ -227,6 +245,69 @@ def _parse_scenario_b(b_raw: dict[str, Any]) -> ScenarioBConfig:
         ),
         alert_mode=alert_mode,
     )
+
+
+def _parse_aws(aws_raw: Any) -> AwsConfig:
+    if not isinstance(aws_raw, dict):
+        raise ConfigurationError("'aws' config section must be a JSON object")
+    region = str(aws_raw.get("region", "ap-south-1")).strip()
+    if not region:
+        raise ConfigurationError("'aws.region' must not be blank")
+    return AwsConfig(
+        enabled=bool(aws_raw.get("enabled", False)),
+        region=region,
+        s3_bucket=str(aws_raw.get("s3_bucket", "")).strip(),
+        s3_results_key=str(aws_raw.get("s3_results_key", "output/stock_market_results.xlsx")).strip()
+        or "output/stock_market_results.xlsx",
+        s3_expected_prices_key=str(aws_raw.get("s3_expected_prices_key", "input/expected_prices.xlsx")).strip()
+        or "input/expected_prices.xlsx",
+        s3_dashboard_key=str(aws_raw.get("s3_dashboard_key", "index.html")).strip() or "index.html",
+        s3_downloads_prefix=str(aws_raw.get("s3_downloads_prefix", "downloads")).strip().strip("/"),
+        sns_topic_arn=str(aws_raw.get("sns_topic_arn", "")).strip(),
+        schedule_cron_utc=str(aws_raw.get("schedule_cron_utc", "cron(30 3 * * ? *)")).strip(),
+        schedule_description=str(aws_raw.get("schedule_description", "9:00 AM IST daily")).strip(),
+    )
+
+
+def _env_flag(value: str | None) -> bool | None:
+    if value is None or not value.strip():
+        return None
+    norm = value.strip().lower()
+    if norm in {"1", "true", "yes", "on"}:
+        return True
+    if norm in {"0", "false", "no", "off"}:
+        return False
+    return None
+
+
+def apply_aws_env_overrides(config: AppConfig) -> AppConfig:
+    """Apply optional Stage 10 environment variable overrides without mutating config.json."""
+    aws_cfg = config.aws
+    notif_cfg = config.notifications
+
+    region = os.environ.get("AWS_REGION", "").strip() or os.environ.get("AWS_DEFAULT_REGION", "").strip()
+    if region:
+        aws_cfg = replace(aws_cfg, region=region)
+    bucket = os.environ.get("AWS_S3_BUCKET", "").strip()
+    if bucket:
+        aws_cfg = replace(aws_cfg, s3_bucket=bucket)
+    topic_arn = os.environ.get("AWS_SNS_TOPIC_ARN", "").strip()
+    if topic_arn:
+        aws_cfg = replace(aws_cfg, sns_topic_arn=topic_arn)
+
+    aws_flag = _env_flag(os.environ.get("STAGE10_AWS_ENABLED"))
+    if aws_flag is not None:
+        aws_cfg = replace(aws_cfg, enabled=aws_flag)
+
+    sns_flag = _env_flag(os.environ.get("STAGE10_SNS_ENABLED"))
+    if sns_flag is not None:
+        notif_cfg = replace(
+            notif_cfg,
+            sns_enabled=sns_flag,
+            channel="sns" if sns_flag else notif_cfg.channel,
+        )
+
+    return replace(config, aws=aws_cfg, notifications=notif_cfg)
 
 
 def load_config(config_path: str | Path = "config/config.json") -> AppConfig:
@@ -322,4 +403,5 @@ def load_config(config_path: str | Path = "config/config.json") -> AppConfig:
             level=str(log_raw.get("level", "INFO")).upper(),
             file=Path(str(log_raw.get("file", "logs/automation.log"))),
         ),
+        aws=_parse_aws(raw.get("aws", {})),
     )

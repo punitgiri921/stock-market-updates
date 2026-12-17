@@ -41,3 +41,7 @@ class ExcelIOError(StockAutomationError):
 
 class NotificationError(StockAutomationError):
     """Raised when sending an alert notification fails."""
+
+
+class CloudSyncError(StockAutomationError):
+    """Raised when Stage 10 AWS S3 artifact synchronization fails."""

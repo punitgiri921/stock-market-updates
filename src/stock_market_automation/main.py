@@ -25,17 +25,26 @@ from typing import Any
 from dotenv import load_dotenv
 
 from stock_market_automation import __version__
+from stock_market_automation.aws_stage10 import S3ArtifactManager
 from stock_market_automation.browser import BrowserSession
-from stock_market_automation.config_loader import AppConfig, ScenarioBConfig, load_config
+from stock_market_automation.config_loader import (
+    AppConfig,
+    ScenarioBConfig,
+    apply_aws_env_overrides,
+    load_config,
+)
+from stock_market_automation.dashboard_builder import build_dashboard_html
 from stock_market_automation.exceptions import (
+    CloudSyncError,
     ExcelIOError,
     NavigationError,
+    NotificationError,
     SelectorError,
     StockAutomationError,
 )
 from stock_market_automation.excel_handler import ExcelResultStore, RunSummaryRow
 from stock_market_automation.logger import configure_logging
-from stock_market_automation.notification import LocalNotifier
+from stock_market_automation.notification import LocalNotifier, SnsNotifier
 from stock_market_automation.page_inspector import format_inspection_report, inspect_page
 from stock_market_automation.scenario_a import run_scenario_a
 from stock_market_automation.scenario_b import run_scenario_b
@@ -200,6 +209,26 @@ def build_parser() -> argparse.ArgumentParser:
         default=2,
         help="Maximum browser launch/navigation attempts on transient failure (default: 2).",
     )
+    parser.add_argument(
+        "--build-dashboard",
+        action="store_true",
+        help="Generate static Option A HTML dashboard from the results workbook.",
+    )
+    parser.add_argument(
+        "--dashboard-output",
+        default="data/output/dashboard.html",
+        help="Output path for generated HTML dashboard (default: data/output/dashboard.html).",
+    )
+    parser.add_argument(
+        "--aws-sync",
+        action="store_true",
+        help="Stage 10: Sync inputs/outputs and HTML showcase dashboard with configured S3 bucket.",
+    )
+    parser.add_argument(
+        "--sns-alerts",
+        action="store_true",
+        help="Stage 10: Send Scenario B crossing/recovery alerts via configured AWS SNS topic.",
+    )
     return parser
 
 
@@ -256,6 +285,18 @@ def run_inspect(
             return 3
 
 
+def _create_notifier(config: AppConfig, *, dry_run: bool, sns_alerts: bool) -> LocalNotifier:
+    """Select local logger/notifier or approved Stage 10 SNS alert dispatcher."""
+    if not dry_run and (sns_alerts or (config.aws.enabled and config.notifications.sns_enabled)):
+        return SnsNotifier(
+            config.notifications,
+            region=config.aws.region,
+            topic_arn=config.aws.sns_topic_arn,
+            emit_stdout=True,
+        )
+    return LocalNotifier(config.notifications, emit_stdout=True)
+
+
 def run_scenarios(
     *,
     config: AppConfig,
@@ -265,12 +306,13 @@ def run_scenarios(
     dry_run: bool,
     max_retries: int = 2,
     stop_event: threading.Event | None = None,
+    sns_alerts: bool = False,
 ) -> int:
     """Execute requested scenario(s) with retry on transient browser failures and RunSummary logging."""
     started_at = _local_iso_timestamp()
     scenario_list = list(config.execution.all_order) if scenario_arg == "all" else [scenario_arg]
     store = ExcelResultStore(config.output.workbook)
-    notifier = LocalNotifier(config.notifications, emit_stdout=True)
+    notifier = _create_notifier(config, dry_run=dry_run, sns_alerts=sns_alerts)
 
     # Counters aggregated across whichever scenarios run in this execution
     companies_found: set[str] = set()
@@ -452,6 +494,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         config = load_config(args.config)
+        config = apply_aws_env_overrides(config)
         headless = _resolve_headless(args, config.application.headless)
         sb_cfg = _apply_scenario_b_overrides(args, config.scenario_b)
         config = replace(config, scenario_b=sb_cfg)
@@ -489,15 +532,83 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.scenario:
         dry_run = bool(args.dry_run or config.execution.dry_run)
+        aws_sync_active = bool(args.aws_sync or (config.aws.enabled and not dry_run))
+        s3_manager: S3ArtifactManager | None = None
+        if aws_sync_active:
+            try:
+                s3_manager = S3ArtifactManager(config.aws)
+                s3_manager.sync_inputs_from_s3(
+                    expected_prices_path=config.scenario_c.expected_prices_file,
+                    results_workbook_path=config.output.workbook,
+                )
+            except CloudSyncError as exc:
+                logger.error("Stage 10 pre-run S3 sync failed: %s", exc)
+                print(f"AWS S3 sync error: {exc}", file=sys.stderr)
+                return 5
+
         logger.info("Run started (scenario=%s, dry_run=%s, headless=%s)", args.scenario, dry_run, headless)
-        return run_scenarios(
-            config=config,
-            scenario_arg=args.scenario,
-            run_id=run_id,
-            headless=headless,
-            dry_run=dry_run,
-            max_retries=args.max_retries,
-        )
+        try:
+            exit_code = run_scenarios(
+                config=config,
+                scenario_arg=args.scenario,
+                run_id=run_id,
+                headless=headless,
+                dry_run=dry_run,
+                max_retries=args.max_retries,
+                sns_alerts=bool(args.sns_alerts),
+            )
+        except NotificationError as exc:
+            logger.error("Notification failure: %s", exc)
+            print(f"Notification error: {exc}", file=sys.stderr)
+            return 6
+
+        dashboard_path: Path | None = None
+        if (args.build_dashboard or aws_sync_active) and config.output.workbook.is_file():
+            try:
+                dl_href = (
+                    f"{config.aws.s3_downloads_prefix}/{config.output.workbook.name}"
+                    if config.aws.s3_downloads_prefix
+                    else config.output.workbook.name
+                )
+                dashboard_path = build_dashboard_html(
+                    config.output.workbook,
+                    args.dashboard_output,
+                    workbook_download_href=dl_href,
+                    schedule_label=config.aws.schedule_description,
+                )
+                logger.info("Generated HTML dashboard: %s", dashboard_path)
+            except ExcelIOError as exc:
+                logger.warning("Could not build HTML dashboard: %s", exc)
+
+        if s3_manager is not None:
+            try:
+                uploaded = s3_manager.upload_run_artifacts(
+                    results_workbook_path=config.output.workbook,
+                    dashboard_html_path=dashboard_path,
+                    log_file=config.logging.file,
+                    screenshots_dir=Path("screenshots"),
+                )
+                logger.info("Uploaded %d Stage 10 artifacts to S3.", len(uploaded))
+            except CloudSyncError as exc:
+                logger.error("Stage 10 post-run S3 upload failed: %s", exc)
+                print(f"AWS S3 upload error: {exc}", file=sys.stderr)
+                return 5
+
+        return exit_code
+
+    if args.build_dashboard:
+        try:
+            out_html = build_dashboard_html(
+                config.output.workbook,
+                args.dashboard_output,
+                workbook_download_href=str(config.output.workbook).replace("\\", "/"),
+                schedule_label=config.aws.schedule_description,
+            )
+            print(f"Dashboard generated: {out_html}")
+            return 0
+        except ExcelIOError as exc:
+            print(f"Dashboard error: {exc}", file=sys.stderr)
+            return 4
 
     parser.print_help()
     return 0
