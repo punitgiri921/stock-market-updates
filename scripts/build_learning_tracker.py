@@ -223,27 +223,71 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
         f"<tr><td><strong>{_esc(k)}</strong></td><td><code>{_esc(v)}</code></td></tr>"
         for k, v in aws_data.get("environment_summary", {}).items()
     )
+
+    method_labels = {
+        "console": "🖥️ AWS Console UI",
+        "cli": "⌨️ AWS CLI",
+        "sdk": "🐍 Python SDK (boto3)",
+        "cdk": "🏗️ AWS CDK (Python)",
+    }
+
     step_rows: list[str] = []
     for st in aws_data.get("steps", []):
-        clicks = "".join(f"<li>{_esc(c)}</li>" for c in st.get("console_steps", []))
-        clicks_html = f"<ul>{clicks}</ul>" if clicks else ""
+        step_no = st["step_no"]
+        methods = st.get("methods")
+        if methods:
+            btns: list[str] = []
+            panes: list[str] = []
+            for idx, m_key in enumerate(("console", "cli", "sdk", "cdk")):
+                m_obj = methods.get(m_key)
+                if not m_obj:
+                    continue
+                active_cls = " active" if len(btns) == 0 else ""
+                pane_id = f"aws-s{step_no}-{m_key}"
+                label = method_labels.get(m_key, m_key.upper())
+                btns.append(
+                    f'<button class="method-btn{active_cls}" '
+                    f"onclick=\"switchAwsMethod('{_esc(step_no)}', '{_esc(m_key)}', event)\">{_esc(label)}</button>"
+                )
+                steps_list = "".join(f"<li>{_esc(c)}</li>" for c in m_obj.get("steps", []))
+                steps_html = f"<ul>{steps_list}</ul>" if steps_list else ""
+                code_str = m_obj.get("code", "")
+                code_html = f"<pre class='code-snippet'><code>{_esc(code_str)}</code></pre>" if code_str else ""
+                note_str = m_obj.get("when_to_use", "")
+                note_html = (
+                    f"<div class='simple-callout' style='margin-top:0.6rem;'><span class='tier-label-simple'>When Engineers Pick This Method</span><p>{_esc(note_str)}</p></div>"
+                    if note_str
+                    else ""
+                )
+                panes.append(
+                    f'<div id="{_esc(pane_id)}" class="method-pane aws-step-{_esc(step_no)}-pane{active_cls}">'
+                    f"{note_html}{steps_html}{code_html}</div>"
+                )
+            method_block = (
+                f'<div class="method-bar">{"".join(btns)}</div>'
+                f'<div class="method-panes">{"".join(panes)}</div>'
+            )
+        else:
+            clicks = "".join(f"<li>{_esc(c)}</li>" for c in st.get("console_steps", []))
+            method_block = f"<ul>{clicks}</ul>" if clicks else ""
+
         step_rows.append(
             f"""
             <div class="card">
                 <div class="card-head">
-                    <h3>Step {_esc(st['step_no'])}: {_esc(st['service'])} — {_esc(st['resource_label'])}</h3>
+                    <h3>Step {_esc(step_no)}: {_esc(st['service'])} — {_esc(st['resource_label'])}</h3>
                     <span class="badge {_badge_class(st['status'])}">{_esc(st['status'])}</span>
                 </div>
                 <p class="plain-lead">{_esc(st['simple_purpose'])}</p>
-                {clicks_html}
-                {_tech_box(st['exact_configuration'], "Provisioned Configuration & Console Values")}
+                {method_block}
+                {_tech_box(st['exact_configuration'], "Configuration & Status Record")}
             </div>
             """
         )
 
     return f"""
         <div class="card">
-            <h3>Stage 10: Manual AWS Console Provisioning &amp; Configuration Log</h3>
+            <h3>Stage 10: AWS Provisioning Guide &amp; Configuration Log (Console, CLI, SDK &amp; CDK)</h3>
             <p class="plain-lead">{overview}</p>
             <table>
                 <thead><tr><th>Environment Setting</th><th>Target Value</th></tr></thead>
@@ -360,6 +404,13 @@ def render_html(state: dict[str, Any]) -> str:
         .modal-backdrop {{ display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }}
         .modal-backdrop.open {{ display: flex; }}
         .modal-box {{ max-width: 700px; width: 100%; background: var(--bg-card); border: 1px solid var(--primary); border-radius: 12px; padding: 1.4rem; }}
+        .method-bar {{ display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 0.65rem; }}
+        .method-btn {{ background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 7px; padding: 0.4rem 0.78rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }}
+        .method-btn.active {{ background: rgba(56, 189, 248, 0.16); color: var(--primary); border-color: var(--primary); }}
+        .method-pane {{ display: none; }}
+        .method-pane.active {{ display: block; }}
+        .code-snippet {{ background: #070b14; border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; margin-top: 0.55rem; line-height: 1.5; }}
+        .code-snippet code {{ background: transparent; padding: 0; color: #e2e8f0; font-size: 0.82rem; white-space: pre; }}
     </style>
 </head>
 <body>
@@ -538,6 +589,15 @@ flowchart LR
         }}
         function closeDeepDive() {{
             document.getElementById('tq-deep-dive-popup').classList.remove('open');
+        }}
+        function switchAwsMethod(stepNo, methodKey, ev) {{
+            document.querySelectorAll('.aws-step-' + stepNo + '-pane').forEach(el => el.classList.remove('active'));
+            if (ev && ev.currentTarget && ev.currentTarget.parentElement) {{
+                ev.currentTarget.parentElement.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+                ev.currentTarget.classList.add('active');
+            }}
+            const target = document.getElementById('aws-s' + stepNo + '-' + methodKey);
+            if (target) target.classList.add('active');
         }}
     </script>
 </body>

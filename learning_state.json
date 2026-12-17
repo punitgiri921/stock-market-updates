@@ -625,13 +625,19 @@
       "event": "Added Stage 10 Manual AWS Console Provisioning Guide Tab",
       "simple_detail": "Added a dedicated AWS Provisioning Log section in this HTML tracker to record every cloud resource you create manually in AWS Console step by step, starting with your Amazon S3 bucket.",
       "technical_detail": "Added aws_provisioning state schema and _render_aws_provisioning() tab (#tab-aws) in scripts/build_learning_tracker.py."
+    },
+    {
+      "date": "2026-12-17",
+      "event": "Step 1 S3 Bucket Created & Added Console / CLI / SDK / CDK Navigator",
+      "simple_detail": "Verified your S3 bucket creation screenshot (noticed it landed in Sydney ap-southeast-2 instead of Mumbai ap-south-1, so gave clean fix options before CloudFront) and added interactive tabs in the HTML guide comparing AWS Console UI, AWS CLI, Python boto3 SDK, and AWS CDK for S3 and CloudFront.",
+      "technical_detail": "Upgraded _render_aws_provisioning() in build_learning_tracker.py with per-step method switcher tabs (console/cli/sdk/cdk) and documented Step 1 S3 & Step 2 CloudFront OAC provisioning."
     }
   ],
   "aws_provisioning": {
-    "simple_overview": "We create your cloud setup manually inside the AWS Management Console one piece at a time so you see every setting yourself. Once created, each resource's exact name, region, ARN/URL, and security settings are recorded permanently below.",
+    "simple_overview": "You are provisioning AWS manually step by step in Console UI. Use the interactive tabs inside each step card below to compare how engineers create the exact same resource via Console UI, AWS CLI, Python SDK (boto3), or AWS CDK (Infrastructure as Code).",
     "environment_summary": {
       "AWS Account ID": "218133495149 (IAM user: punitgiri921)",
-      "Primary Region": "ap-south-1 (Asia Pacific Mumbai)",
+      "Target Region": "ap-south-1 (Asia Pacific Mumbai) — check Step 1 note on Sydney ap-southeast-2",
       "Daily Schedule": "9:00 AM IST daily -> cron(30 3 * * ? *)",
       "Option A Web Link": "Private S3 bucket + CloudFront HTTPS (default root: index.html)",
       "Alert Channel": "Amazon SNS Email Subscription ($70.00 crossing & recovery)"
@@ -641,28 +647,85 @@
         "step_no": 1,
         "service": "Amazon S3",
         "resource_label": "Private Storage Bucket",
-        "status": "NEXT",
+        "status": "IN_PROGRESS",
         "simple_purpose": "Your cloud filing cabinet: holds your Target Price Excel file (input/), permanent run history Excel workbook (output/), failure screenshots, logs, and the index.html dashboard webpage.",
-        "console_steps": [
-          "Open AWS Console -> search 'S3' -> click 'Create bucket'.",
-          "AWS Region: Asia Pacific (Mumbai) ap-south-1 | Bucket type: General purpose.",
-          "Bucket name: stock-market-automation-218133495149-ap-south-1 | Object Ownership: ACLs disabled (recommended).",
-          "Keep 'Block all public access' CHECKED (ON) — CloudFront will access it securely later without exposing Excel/logs publicly.",
-          "Bucket Versioning: Enable | Encryption: SSE-S3 (Amazon S3 managed keys) + Bucket Key Enable | Object Lock: Disable.",
-          "After creating the bucket, click 'Create folder' named 'input', open 'input/', and upload config/expected_prices.xlsx."
-        ],
-        "exact_configuration": "Target Bucket: stock-market-automation-218133495149-ap-south-1 | Region: ap-south-1 | BlockAllPublicAccess=ON | Versioning=Enabled | Encryption=SSE-S3 | Initial Key=input/expected_prices.xlsx"
+        "exact_configuration": "Created: stock-market-automation-218133495149-ap-south-1 (2026-12-17 19:22:12 IST) | REGION CHECK: Screenshot shows 'Asia Pacific (Sydney) ap-southeast-2' instead of 'ap-south-1' Mumbai | BlockAllPublicAccess=ON | Uploaded: input/expected_prices.xlsx",
+        "methods": {
+          "console": {
+            "when_to_use": "Best when learning AWS visually for the first time — click through every option on screen (watch the Region dropdown carefully!).",
+            "steps": [
+              "Created in Console screenshot: stock-market-automation-218133495149-ap-south-1 with input/expected_prices.xlsx uploaded.",
+              "IMPORTANT REGION CATCH: Your screenshot shows AWS Region = Asia Pacific (Sydney) ap-southeast-2 instead of Mumbai (ap-south-1). S3 regions cannot be edited after creation.",
+              "Option A (Recommended, 2 min): In S3, select the bucket -> click Empty -> click Delete -> change top-right AWS Region to Mumbai (ap-south-1) -> Create bucket again with the same name & upload input/expected_prices.xlsx.",
+              "Option B: Keep the bucket in ap-southeast-2 (works with CloudFront globally, though ECS in Mumbai ap-south-1 incurs tiny cross-region transfer fees)."
+            ]
+          },
+          "cli": {
+            "when_to_use": "Best for quick repeatable terminal scripts without clicking through Console forms (forces --region ap-south-1 explicitly so wrong-region mistakes never happen!).",
+            "steps": [
+              "Run these 5 AWS CLI commands in PowerShell from your repo root:"
+            ],
+            "code": "aws s3api create-bucket `\n  --bucket stock-market-automation-218133495149-ap-south-1 `\n  --region ap-south-1 `\n  --create-bucket-configuration LocationConstraint=ap-south-1\n\naws s3api put-public-access-block `\n  --bucket stock-market-automation-218133495149-ap-south-1 `\n  --public-access-block-configuration \"BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true\"\n\naws s3api put-bucket-versioning `\n  --bucket stock-market-automation-218133495149-ap-south-1 `\n  --versioning-configuration Status=Enabled\n\naws s3api put-bucket-encryption `\n  --bucket stock-market-automation-218133495149-ap-south-1 `\n  --server-side-encryption-configuration '{\"Rules\":[{\"ApplyServerSideEncryptionByDefault\":{\"SSEAlgorithm\":\"AES256\"},\"BucketKeyEnabled\":true}]}'\n\naws s3 cp config/expected_prices.xlsx s3://stock-market-automation-218133495149-ap-south-1/input/expected_prices.xlsx"
+          },
+          "sdk": {
+            "when_to_use": "Best when Python automation apps create or configure dynamic storage buckets programmatically at runtime using boto3.",
+            "steps": [
+              "Equivalent Python boto3 code (already uses the same boto3 package we pinned in requirements.txt):"
+            ],
+            "code": "import boto3\n\nbucket = \"stock-market-automation-218133495149-ap-south-1\"\ns3 = boto3.client(\"s3\", region_name=\"ap-south-1\")\n\ns3.create_bucket(\n    Bucket=bucket,\n    CreateBucketConfiguration={\"LocationConstraint\": \"ap-south-1\"},\n)\ns3.put_public_access_block(\n    Bucket=bucket,\n    PublicAccessBlockConfiguration={\n        \"BlockPublicAcls\": True,\n        \"IgnorePublicAcls\": True,\n        \"BlockPublicPolicy\": True,\n        \"RestrictPublicBuckets\": True,\n    },\n)\ns3.put_bucket_versioning(\n    Bucket=bucket,\n    VersioningConfiguration={\"Status\": \"Enabled\"},\n)\ns3.upload_file(\"config/expected_prices.xlsx\", bucket, \"input/expected_prices.xlsx\")"
+          },
+          "cdk": {
+            "when_to_use": "Best for production Infrastructure as Code (IaC): version-controlled Python definitions deploy identically across dev/prod with cdk deploy.",
+            "steps": [
+              "AWS CDK Stack definition in Python (pip install aws-cdk-lib constructs):"
+            ],
+            "code": "from aws_cdk import RemovalPolicy, Stack, aws_s3 as s3, aws_s3_deployment as s3deploy\nfrom constructs import Construct\n\nclass StockStorageStack(Stack):\n    def __init__(self, scope: Construct, cid: str, **kwargs) -> None:\n        super().__init__(scope, cid, **kwargs)\n        self.bucket = s3.Bucket(\n            self, \"ResultsBucket\",\n            bucket_name=\"stock-market-automation-218133495149-ap-south-1\",\n            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,\n            versioned=True,\n            encryption=s3.BucketEncryption.S3_MANAGED,\n            bucket_key_enabled=True,\n            removal_policy=RemovalPolicy.RETAIN,\n        )\n        s3deploy.BucketDeployment(\n            self, \"UploadInitialExpectedPrices\",\n            sources=[s3deploy.Source.asset(\"./config\")],\n            destination_bucket=self.bucket,\n            destination_key_prefix=\"input\",\n        )"
+          }
+        }
       },
       {
         "step_no": 2,
         "service": "Amazon CloudFront",
         "resource_label": "HTTPS Live Web Link (Option A)",
-        "status": "PENDING",
+        "status": "NEXT",
         "simple_purpose": "Creates a clean public HTTPS web link (https://...cloudfront.net) that reads only your dashboard page and workbook download safely from your private S3 bucket.",
-        "console_steps": [
-          "Wait for Step 1 (S3 Bucket) completion first; detailed Console steps will unlock next."
-        ],
-        "exact_configuration": "Pending Step 1 — Planned: Origin=S3 OAC | Viewer Protocol=Redirect HTTP to HTTPS | DefaultRootObject=index.html | AllowedPath=/ + /downloads/*"
+        "exact_configuration": "Ready after confirming S3 region — Planned: Origin=S3 with OAC (Sign requests) | Viewer=Redirect HTTP to HTTPS | WAF=Disabled | DefaultRootObject=index.html | Apply Bucket Policy back in S3",
+        "methods": {
+          "console": {
+            "when_to_use": "Best step-by-step Console workflow once your S3 bucket region is finalized.",
+            "steps": [
+              "Open AWS Console -> search 'CloudFront' -> click 'Create distribution'.",
+              "Origin domain: choose your S3 bucket from the dropdown (do NOT paste an S3 website URL).",
+              "Origin access: select 'Origin access control settings (recommended)' -> click 'Create new OAC' (Keep S3 / Sign requests default) -> Create.",
+              "Default cache behavior -> Viewer protocol policy: select 'Redirect HTTP to HTTPS' | Allowed HTTP methods: 'GET, HEAD' | Cache policy: 'CachingOptimized'.",
+              "Web Application Firewall (WAF): select 'Do not enable security protections' (CRITICAL: saves ~$5+/month!).",
+              "Settings -> Default root object - optional: type exactly 'index.html' (required so opening the root URL loads your dashboard).",
+              "Click 'Create distribution'.",
+              "CRITICAL LAST STEP: On the top yellow banner click 'Copy policy' -> open your S3 bucket -> Permissions -> Bucket policy -> Edit -> Paste -> Save changes (narrow Resource lines to index.html and downloads/* if you want extra safety)."
+            ]
+          },
+          "cli": {
+            "when_to_use": "Automates OAC creation, CloudFront distribution creation, and S3 bucket policy attachment without forgetting the Copy-Policy step.",
+            "steps": [
+              "Run in AWS CLI (replace dist-config.json and oac-policy.json placeholders with your Account/OAC IDs):"
+            ],
+            "code": "# 1. Create Origin Access Control\naws cloudfront create-origin-access-control `\n  --origin-access-control-config \"Name=stock-market-oac,OriginAccessControlOriginType=s3,SigningBehavior=always,SigningProtocol=sigv4\"\n\n# 2. Create distribution referencing that OAC Id (with DefaultRootObject=index.html)\naws cloudfront create-distribution --distribution-config file://dist-config.json\n\n# 3. Attach S3 bucket policy allowing ONLY that CloudFront Distribution ARN to GetObject\naws s3api put-bucket-policy --bucket stock-market-automation-218133495149-ap-south-1 --policy file://oac-policy.json"
+          },
+          "sdk": {
+            "when_to_use": "Programmatic CDN provisioning via Python boto3 (note CloudFront is global, invoked cleanly through us-east-1 endpoint by AWS).",
+            "steps": [
+              "Equivalent Python boto3 calls for OAC + Distribution + S3 policy:"
+            ],
+            "code": "import boto3, json\n\ncf = boto3.client(\"cloudfront\")\noac = cf.create_origin_access_control(\n    OriginAccessControlConfig={\n        \"Name\": \"stock-market-oac\",\n        \"OriginAccessControlOriginType\": \"s3\",\n        \"SigningBehavior\": \"always\",\n        \"SigningProtocol\": \"sigv4\",\n    }\n)\noac_id = oac[\"OriginAccessControl\"][\"Id\"]\n# Next: cf.create_distribution(DistributionConfig={..., \"DefaultRootObject\": \"index.html\", ...})\n# Then: boto3.client(\"s3\").put_bucket_policy(Bucket=bucket, Policy=json.dumps(policy_doc))"
+          },
+          "cdk": {
+            "when_to_use": "Shortest cleanest solution: CDK creates the Distribution, creates the OAC, AND writes the scoped S3 Bucket Policy automatically in 8 lines.",
+            "steps": [
+              "Add inside StockStorageStack (import aws_cloudfront as cloudfront, aws_cloudfront_origins as origins):"
+            ],
+            "code": "dist = cloudfront.Distribution(\n    self, \"StockDashboardCDN\",\n    default_root_object=\"index.html\",\n    default_behavior=cloudfront.BehaviorOptions(\n        origin=origins.S3BucketOrigin.with_origin_access_control(self.bucket),\n        viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,\n        cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,\n    ),\n)\n# CDK automatically wires OAC + least-privilege S3 BucketPolicy!"
+          }
+        }
       },
       {
         "step_no": 3,
@@ -670,10 +733,36 @@
         "resource_label": "Email Threshold Alert Topic",
         "status": "PENDING",
         "simple_purpose": "Sends an email to your inbox whenever Scenario B detects a crossing strictly below $70.00 (or a recovery back above $70.00).",
-        "console_steps": [
-          "Pending Step 2 (CloudFront) completion."
-        ],
-        "exact_configuration": "Pending Step 2 — Planned: Standard Topic 'stock-market-alerts' in ap-south-1 + Email subscription confirmation"
+        "exact_configuration": "Pending Step 2 (CloudFront) — Planned: Standard Topic 'stock-market-alerts' in ap-south-1 + Email subscription confirmation",
+        "methods": {
+          "console": {
+            "when_to_use": "Simple 2-click Console setup with instant email confirmation link.",
+            "steps": [
+              "Queued right after Step 2 (CloudFront) finishes."
+            ]
+          },
+          "cli": {
+            "when_to_use": "One-liner SNS topic & email subscription in PowerShell.",
+            "steps": [
+              "Preview AWS CLI commands for Step 3:"
+            ],
+            "code": "aws sns create-topic --name stock-market-alerts --region ap-south-1\naws sns subscribe --topic-arn arn:aws:sns:ap-south-1:218133495149:stock-market-alerts --protocol email --notification-endpoint your@email.com --region ap-south-1"
+          },
+          "sdk": {
+            "when_to_use": "Programmatic topic setup via Python boto3.",
+            "steps": [
+              "Equivalent Python boto3 calls:"
+            ],
+            "code": "sns = boto3.client(\"sns\", region_name=\"ap-south-1\")\ntopic = sns.create_topic(Name=\"stock-market-alerts\")\nsns.subscribe(TopicArn=topic[\"TopicArn\"], Protocol=\"email\", Endpoint=\"your@email.com\")"
+          },
+          "cdk": {
+            "when_to_use": "Declarative topic + subscription in Python CDK.",
+            "steps": [
+              "Equivalent AWS CDK construct:"
+            ],
+            "code": "from aws_cdk import aws_sns as sns, aws_sns_subscriptions as subs\ntopic = sns.Topic(self, \"AlertsTopic\", topic_name=\"stock-market-alerts\")\ntopic.add_subscription(subs.EmailSubscription(\"your@email.com\"))"
+          }
+        }
       },
       {
         "step_no": 4,
