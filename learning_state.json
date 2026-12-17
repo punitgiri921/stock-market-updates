@@ -714,16 +714,16 @@
         "exact_configuration": "NEXT STEP — Origin: stock-market-automation-218133495149-ap-south.s3.ap-south-1.amazonaws.com (OAC) | Viewer=Redirect HTTP to HTTPS | WAF=Disabled | DefaultRootObject=index.html | Apply Copy-Policy to S3",
         "methods": {
           "console": {
-            "when_to_use": "Step-by-step AWS Console clicks to attach CloudFront in front of stock-market-automation-218133495149-ap-south.",
+            "when_to_use": "Step-by-step AWS Console 6-step wizard clicks to attach CloudFront ($0/mo Free flat-rate plan) in front of your private S3 bucket.",
             "steps": [
-              "Open AWS Console -> search 'CloudFront' -> click 'Create distribution'.",
-              "Origin domain: select 'stock-market-automation-218133495149-ap-south.s3.ap-south-1.amazonaws.com' from the dropdown (do NOT use an S3 website URL).",
-              "Origin access: select 'Origin access control settings (recommended)' -> click 'Create new OAC' (keep defaults: Sign requests, S3) -> Create.",
-              "Default cache behavior -> Viewer protocol policy: select 'Redirect HTTP to HTTPS' | Allowed HTTP methods: 'GET, HEAD' | Cache policy: 'CachingOptimized'.",
-              "Web Application Firewall (WAF): select 'Do not enable security protections' (saves ~$5+/month!).",
-              "Settings -> Default root object - optional: type exactly 'index.html' (required so opening the root URL loads your dashboard).",
-              "Click 'Create distribution'.",
-              "CRITICAL LAST STEP: Click 'Copy policy' in the top yellow banner -> go to S3 bucket 'stock-market-automation-218133495149-ap-south' -> Permissions -> Bucket policy -> Edit -> Paste -> Save changes."
+              "Wizard Step 1 (Choose a plan): Select 'Flat-rate plans -> Free ($0/mo)' (includes Global CDN + WAF with zero unexpected overage charges) -> Next.",
+              "Wizard Step 2 (Get started): Distribution name = 'stock-market-dashboard' | Description = optional | Distribution type = 'Single website configuration' | Route 53 Domain = leave blank (uses free *.cloudfront.net URL) -> Next.",
+              "Wizard Step 3 (Specify origin): Select Amazon S3 origin -> pick your bucket ('stock-market-automation-218133495149-ap-south.s3...') -> Origin access = 'Origin access control settings (recommended)' (allow CloudFront OAC) -> Viewer protocol = Redirect HTTP to HTTPS -> Next.",
+              "Wizard Step 4 (Enable security): Keep the Free plan defaults (no paid add-ons) -> Next.",
+              "Wizard Step 5 (Get TLS certificate): Keep the default CloudFront *.cloudfront.net HTTPS certificate (no custom domain needed) -> Next.",
+              "Wizard Step 6 (Review and create): Review summary and click 'Create distribution'.",
+              "POST-CREATE CHECK 1 (Bucket Policy): If CloudFront did not auto-attach it (look for 'Copy policy' banner), open your S3 bucket -> Permissions -> Bucket policy -> Edit -> Paste -> Save changes.",
+              "POST-CREATE CHECK 2 (Default root object): Inside CloudFront Distribution -> General tab -> Settings -> ensure 'Default root object' is set to 'index.html' (Edit & Save if empty)."
             ]
           },
           "cli": {
