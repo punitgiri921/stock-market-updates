@@ -33,7 +33,7 @@ Provisioned manually in AWS Console:
 
 1. **S3 Bucket (`PROVISIONED`):** `stock-market-automation-218133495149-ap-south` (`ap-southeast-2`, `input/expected_prices.xlsx` uploaded `5,130` bytes, OAC Bucket Policy attached).
 2. **CloudFront (`PROVISIONED`):** `stock-market-dashboard` (`E1RMCA7Z90ITI0`, `https://d3djbpe280xavm.cloudfront.net/`, OAC `E2G8H8OJZF03I2`, `DefaultRootObject=index.html`, Free `$0/mo` plan).
-3. **SNS Topic (`NEXT`):** Create Standard topic `stock-market-alerts` in `ap-southeast-2`, subscribe your email address, and click **Confirm subscription**.
-4. **ECR (`PENDING`):** Create repository `stock-market-automation` in `ap-southeast-2` and push local Docker image.
+3. **SNS Topic (`PROVISIONED`):** Standard topic `stock-market-alerts` (`arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts`) with Email subscription `Confirmed`.
+4. **ECR (`NEXT`):** Create private repository `stock-market-automation` in `ap-southeast-2` and push local Docker image.
 5. **CloudWatch Logs & IAM (`PENDING`):** Create `/ecs/stock-market-automation` (`14 days` retention) in `ap-southeast-2` and scoped ECS roles.
 6. **ECS Fargate & EventBridge (`PENDING`):** Create cluster, Task Definition (`STAGE10_AWS_ENABLED=true`, `STAGE10_SNS_ENABLED=true`, `AWS_REGION=ap-southeast-2`, `AWS_S3_BUCKET=stock-market-automation-218133495149-ap-south`, `AWS_SNS_TOPIC_ARN=...`), and 9:00 AM IST schedule (`cron(0 9 * * ? *)` `Asia/Kolkata` or `cron(30 3 * * ? *)` UTC).

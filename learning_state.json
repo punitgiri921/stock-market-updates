@@ -643,6 +643,12 @@
       "event": "Steps 1 & 2 Provisioned (S3 + CloudFront HTTPS) & Confirmed Allowed Region ap-southeast-2",
       "simple_detail": "Verified your S3 bucket ('input/expected_prices.xlsx' uploaded, OAC bucket policy active) and live CloudFront distribution ('https://d3djbpe280xavm.cloudfront.net', Free $0/mo plan, DefaultRootObject=index.html). Also discovered your AWS Organization Service Control Policy blocks Mumbai (ap-south-1) and allows Sydney (ap-southeast-2), so Steps 3–8 align cleanly to ap-southeast-2.",
       "technical_detail": "Marked Step 1 (S3 ap-southeast-2) and Step 2 (CloudFront E1RMCA7Z90ITI0, OAC E2G8H8OJZF03I2) PROVISIONED; updated region defaults in config.json, config_loader.py, .env.example, tests/test_stage10_cloud.py, and deploy/aws/README.md to ap-southeast-2."
+    },
+    {
+      "date": "2026-12-18",
+      "event": "Step 3 Provisioned (Amazon SNS Topic & Confirmed Email Alerts)",
+      "simple_detail": "Created the 'stock-market-alerts' alert topic in Sydney (ap-southeast-2) and confirmed your email subscription so Stock Market Automation can email you immediately whenever a company crosses strictly below $70.00 (or recovers above $70.00).",
+      "technical_detail": "Marked Step 3 Amazon SNS (arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts, Protocol=EMAIL, Status=Confirmed) PROVISIONED and set Step 4 Amazon ECR as NEXT."
     }
   ],
   "aws_provisioning": {
@@ -653,7 +659,7 @@
       "S3 Bucket (Step 1)": "stock-market-automation-218133495149-ap-south (PROVISIONED)",
       "CloudFront URL (Step 2)": "https://d3djbpe280xavm.cloudfront.net (E1RMCA7Z90ITI0 | Free $0/mo | PROVISIONED)",
       "Daily Schedule": "9:00 AM IST daily -> cron(0 9 * * ? *) Asia/Kolkata (cron(30 3 * * ? *) UTC)",
-      "Alert Channel": "Amazon SNS Email Subscription in ap-southeast-2 ($70.00 crossing & recovery)"
+      "Alert Channel (Step 3)": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts (Email Confirmed | PROVISIONED)"
     },
     "steps": [
       {
@@ -764,11 +770,16 @@
         "step_no": 3,
         "service": "Amazon SNS",
         "resource_label": "Email Threshold Alert Topic",
-        "status": "NEXT",
+        "status": "PROVISIONED",
         "simple_purpose": "Publish/Subscribe messaging service that broadcasts notifications instantly to subscribed emails, phones, or apps.",
         "real_world_example": "On e-commerce or banking systems, when a payment fails or fraud threshold triggers, the payment service publishes one event message to Amazon SNS, and AWS immediately emails or texts all subscribed operations engineers without the payment code needing SMTP passwords.",
         "project_use_case": "Receives real-time calls from SnsNotifier (notification.py) whenever Scenario B detects a price crossing strictly below $70.00 (CROSSING_BELOW) or rising back to $70.00+ (RECOVERY), mailing your inbox without spamming repeat polls.",
-        "exact_configuration": "NEXT STEP — Ensure Console top-right Region is Asia Pacific (Sydney) ap-southeast-2 | Create Standard Topic 'stock-market-alerts' + Email Subscription (confirm inbox link!)",
+        "exact_configuration": "PROVISIONED: Topic ARN arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts | Type: Standard | Region: ap-southeast-2 | Email Subscription: Confirmed",
+        "provisioning_notes": [
+          "Topic Name: stock-market-alerts | Type: Standard | Region: Asia Pacific (Sydney) ap-southeast-2.",
+          "Topic ARN verified in AWS SNS: arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts.",
+          "Email subscription verified via confirmation email link -> Protocol: EMAIL | Status: Confirmed (Subscription ID: 8d47c45c-1504-43dd-a14b-f360d31e8b06)."
+        ],
         "methods": {
           "console": {
             "when_to_use": "Fastest visual setup — create a Standard Topic in ap-southeast-2, add Email subscription, and click the confirmation email.",
@@ -809,17 +820,21 @@
         "step_no": 4,
         "service": "Amazon ECR",
         "resource_label": "Private Docker Image Registry",
-        "status": "PENDING",
+        "status": "NEXT",
         "simple_purpose": "Private cloud repository inside AWS that stores your packaged Docker container images securely so cloud runners can pull them quickly.",
         "real_world_example": "Software teams at SaaS companies build Docker images inside GitHub Actions and push them to private Amazon ECR repositories (`:latest`, `:v1.4`) so production servers download exact, tested environments rather than installing packages on live servers.",
         "project_use_case": "Holds the Ubuntu + Playwright Chromium + Python 3.11 + boto3 Docker image we built from your Dockerfile so ECS Fargate runs identical code locally and in the cloud.",
-        "exact_configuration": "Pending Step 3 — Planned: Private ECR repository 'stock-market-automation' in ap-southeast-2",
+        "exact_configuration": "NEXT STEP — Ensure Console Region = Asia Pacific (Sydney) ap-southeast-2 | Create Private ECR repo 'stock-market-automation' -> push Docker image",
         "methods": {
           "console": {
-            "when_to_use": "Gives exact copy-paste 'View push commands' tailored to your Account 218133495149.",
+            "when_to_use": "Gives exact copy-paste repository URI tailored to your Account 218133495149 in ap-southeast-2.",
             "steps": [
-              "Select Region 'Asia Pacific (Sydney) ap-southeast-2' -> Search 'ECR' -> Repositories -> Create repository -> Visibility: Private -> Name: stock-market-automation -> Create.",
-              "Click into repository -> click 'View push commands' -> follow the 4 Windows PowerShell commands (login, tag, push)."
+              "1. IMPORTANT REGION CHECK: In AWS Console top-right bar, select 'Asia Pacific (Sydney) ap-southeast-2'.",
+              "2. Search 'ECR' -> open Elastic Container Registry -> under 'Private registry', click 'Repositories' -> click 'Create repository'.",
+              "3. Visibility settings: keep 'Private' | Repository name: enter 'stock-market-automation'.",
+              "4. Leave Image tag mutability = Mutable, Scan on push = optional/default, Encryption = AES-256 -> click 'Create'.",
+              "5. Click your new 'stock-market-automation' repository, copy its URI (218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation).",
+              "6. Make sure Docker Desktop is open on your PC, then run the 3 Windows PowerShell push commands (login with AWS CLI, tag local image, docker push) from your project root."
             ]
           },
           "cli": {
