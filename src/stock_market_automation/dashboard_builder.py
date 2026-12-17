@@ -162,7 +162,7 @@ def build_dashboard_html(
   }}
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); }}
-  .wrap {{ max-width: 1220px; margin: 0 auto; padding: 24px 18px 48px; }}
+  .wrap {{ max-width: 1340px; margin: 0 auto; padding: 24px 18px 48px; }}
   .hero {{
     background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
     color: #fff; border-radius: 16px; padding: 24px 28px;
@@ -185,9 +185,9 @@ def build_dashboard_html(
   .section {{ background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }}
   .section h2 {{ margin: 0 0 12px; font-size: 18px; }}
   .table-wrap {{ overflow-x: auto; }}
-  table {{ width: 100%; border-collapse: collapse; font-size: 13.5px; }}
-  th {{ text-align: left; background: #f1f5f9; color: #334155; padding: 9px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }}
-  td {{ padding: 9px 10px; border-bottom: 1px solid var(--line); }}
+  table {{ width: 100%; border-collapse: collapse; font-size: 12.8px; }}
+  th {{ text-align: left; background: #f1f5f9; color: #334155; padding: 8px 8px; border-bottom: 2px solid var(--line); white-space: nowrap; }}
+  td {{ padding: 8px 8px; border-bottom: 1px solid var(--line); word-break: break-word; }}
   .badge {{ display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 12px; }}
   .badge-green {{ background: #dcfce7; color: #166534; }}
   .badge-red {{ background: #fee2e2; color: #991b1b; }}
