@@ -301,11 +301,11 @@
       "stage_id": 10,
       "title": "Stage 10: Optional AWS Cloud Deployment & Live Web Link",
       "status": "IN_PROGRESS",
-      "simple_summary": "AWS CLI account verified in ap-south-1 (9:00 AM IST daily schedule, SNS Email alerts, Option A static web dashboard). Cloud sync, SNS alerts, static web report generator, Dockerfile, and local unit tests are built; awaiting Docker Desktop run verification & cloud deploy approval.",
-      "technical_details": "Added boto3==1.45.2, AwsConfig (config_loader.py), SnsNotifier (notification.py), S3ArtifactManager (aws_stage10.py), Option A HTML generator (dashboard_builder.py), --aws-sync/--sns-alerts/--build-dashboard flags (main.py), Dockerfile, .dockerignore, deploy/aws/README.md, and tests/test_stage10_cloud.py.",
+      "simple_summary": "AWS CLI account verified in ap-south-1 (9:00 AM IST daily schedule, SNS Email alerts, Option A static web dashboard). Cloud sync, SNS alerts, Option A web report, Dockerfile, Linux Chromium --disable-dev-shm-usage safeguard, and local Docker container verification all passed; awaiting explicit AWS cloud deploy approval & SNS email address.",
+      "technical_details": "Added boto3==1.45.2, AwsConfig (config_loader.py), SnsNotifier (notification.py), S3ArtifactManager (aws_stage10.py), Option A HTML generator (dashboard_builder.py), --aws-sync/--sns-alerts/--build-dashboard flags (main.py), Linux --disable-dev-shm-usage flag (browser.py), Dockerfile, deploy/aws/README.md, and tests/test_stage10_cloud.py.",
       "evidence": [
         "AWS CLI verified Account 218133495149 (ap-south-1) via aws sts get-caller-identity",
-        "Option A dashboard generator tested locally from real Excel results (data/output/dashboard.html)",
+        "Docker build & container checks passed locally (--check-config, --dry-run --build-dashboard, and live --inspect --headless against rpachallenge.com)",
         "All 72 fast offline unit tests passing (including 5 Stage 10 cloud mock tests)"
       ]
     }

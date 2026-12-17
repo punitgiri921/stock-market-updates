@@ -11,6 +11,7 @@ Imports:
 
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -53,7 +54,11 @@ class BrowserSession:
             return self
         try:
             self._playwright = self._playwright_factory().start()
-            self._browser = self._playwright.chromium.launch(headless=self.headless)
+            launch_kwargs: dict[str, Any] = {"headless": self.headless}
+            if sys.platform.startswith("linux"):
+                # Prevent 3-tab Chromium crashes inside 64 MB /dev/shm containers (e.g., AWS Fargate).
+                launch_kwargs["args"] = ["--disable-dev-shm-usage"]
+            self._browser = self._playwright.chromium.launch(**launch_kwargs)
             self._context = self._browser.new_context(viewport={"width": 1280, "height": 900})
             self._context.set_default_timeout(self.navigation_timeout_ms)
             self._context.set_default_navigation_timeout(self.navigation_timeout_ms)
