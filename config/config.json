@@ -55,7 +55,7 @@
   },
   "aws": {
     "enabled": false,
-    "region": "ap-south-1",
+    "region": "ap-southeast-2",
     "s3_bucket": "",
     "s3_results_key": "output/stock_market_results.xlsx",
     "s3_expected_prices_key": "input/expected_prices.xlsx",

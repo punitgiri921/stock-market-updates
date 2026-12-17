@@ -1,10 +1,10 @@
-# Stage 10 Deployment Guide — AWS Cloud (`ap-south-1`) & Live Web Link
+# Stage 10 Deployment Guide — AWS Cloud (`ap-southeast-2`) & Live Web Link
 
-Confirmed architecture for automated **9:00 AM IST daily** (`cron(30 3 * * ? *)`) runs in AWS account **`218133495149`** (`ap-south-1`, Mumbai):
+Confirmed architecture for automated **9:00 AM IST daily** (`cron(30 3 * * ? *)`) runs in AWS account **`218133495149`** (`ap-southeast-2`, Sydney — permitted by your AWS Organization SCP `p-x95latq0`, whereas `ap-south-1` is blocked):
 
 - **Compute:** ECS Fargate (`0.5 vCPU`, `1 GB RAM`) running headless Chromium inside our Docker container (`mcr.microsoft.com/playwright/python:v1.49.1-noble`).
 - **Schedule:** Amazon EventBridge Scheduler triggering at `03:30 UTC` (`9:00 AM IST`) every morning.
-- **Persistence & Option A Live Web Link:** Amazon S3 bucket storing `input/expected_prices.xlsx`, `output/stock_market_results.xlsx`, failure screenshots, logs, and `index.html` + `downloads/stock_market_results.xlsx`, served cleanly over HTTPS via **Amazon CloudFront** (Origin Access Control so the S3 bucket stays private).
+- **Persistence & Option A Live Web Link:** Amazon S3 bucket (`stock-market-automation-218133495149-ap-south` in `ap-southeast-2`) storing `input/expected_prices.xlsx`, `output/stock_market_results.xlsx`, failure screenshots, logs, and `index.html` + `downloads/stock_market_results.xlsx`, served cleanly over HTTPS via **Amazon CloudFront** (`E1RMCA7Z90ITI0` -> `https://d3djbpe280xavm.cloudfront.net/`).
 - **Alerts:** Amazon **SNS** email subscription sending `CROSSING_BELOW` (`< $70.00`) and `RECOVERY` (`>= $70.00`) messages directly to your inbox.
 - **Observability:** Amazon CloudWatch Logs (`/ecs/stock-market-automation`, 14-day retention).
 
@@ -27,13 +27,13 @@ docker run --rm stock-market-automation:latest --scenario all --dry-run --build-
 
 ---
 
-## Step 2: AWS Provisioning (Run Only After Approving Cloud Spend)
+## Step 2: AWS Provisioning Status (`ap-southeast-2`)
 
-Once you confirm Docker works locally and are ready to deploy to AWS `ap-south-1`:
+Provisioned manually in AWS Console:
 
-1. Private S3 bucket `stock-market-automation-218133495149-ap-south` created (`ap-south-1`) with `config/expected_prices.xlsx` uploaded to `s3://.../input/expected_prices.xlsx`.
-2. Create SNS topic `stock-market-alerts` in `ap-south-1`, subscribe your email address, and click **Confirm subscription** in the confirmation email from AWS.
-3. Create ECR repository `stock-market-automation`, authenticate Docker (`aws ecr get-login-password`), tag, and push the image.
-4. Create CloudWatch Log Group `/ecs/stock-market-automation` (`--retention-in-days 14`), IAM ECS execution/task roles (scoped strictly to your S3 bucket + SNS topic), ECS cluster `stock-market-cluster`, and Fargate Task Definition (`STAGE10_AWS_ENABLED=true`, `STAGE10_SNS_ENABLED=true`, `AWS_REGION=ap-south-1`, `AWS_S3_BUCKET=...`, `AWS_SNS_TOPIC_ARN=...`).
-5. Create EventBridge Schedule (`cron(30 3 * * ? *)`, timezone `Asia/Kolkata` or `UTC 03:30`) targeting `stock-market-cluster` with `AssignPublicIp=ENABLED` (needed inside default VPC subnets to reach `rpachallenge.com`, S3, and SNS without NAT Gateway costs).
-6. Attach CloudFront Distribution with Origin Access Control (OAC) pointing to S3 `index.html` (`DefaultRootObject = index.html`) to obtain your public HTTPS Live Web Link (`https://<dist-id>.cloudfront.net/`).
+1. **S3 Bucket (`PROVISIONED`):** `stock-market-automation-218133495149-ap-south` (`ap-southeast-2`, `input/expected_prices.xlsx` uploaded `5,130` bytes, OAC Bucket Policy attached).
+2. **CloudFront (`PROVISIONED`):** `stock-market-dashboard` (`E1RMCA7Z90ITI0`, `https://d3djbpe280xavm.cloudfront.net/`, OAC `E2G8H8OJZF03I2`, `DefaultRootObject=index.html`, Free `$0/mo` plan).
+3. **SNS Topic (`NEXT`):** Create Standard topic `stock-market-alerts` in `ap-southeast-2`, subscribe your email address, and click **Confirm subscription**.
+4. **ECR (`PENDING`):** Create repository `stock-market-automation` in `ap-southeast-2` and push local Docker image.
+5. **CloudWatch Logs & IAM (`PENDING`):** Create `/ecs/stock-market-automation` (`14 days` retention) in `ap-southeast-2` and scoped ECS roles.
+6. **ECS Fargate & EventBridge (`PENDING`):** Create cluster, Task Definition (`STAGE10_AWS_ENABLED=true`, `STAGE10_SNS_ENABLED=true`, `AWS_REGION=ap-southeast-2`, `AWS_S3_BUCKET=stock-market-automation-218133495149-ap-south`, `AWS_SNS_TOPIC_ARN=...`), and 9:00 AM IST schedule (`cron(0 9 * * ? *)` `Asia/Kolkata` or `cron(30 3 * * ? *)` UTC).

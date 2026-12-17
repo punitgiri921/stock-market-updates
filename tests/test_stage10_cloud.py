@@ -33,13 +33,13 @@ from stock_market_automation.notification import LocalNotifier, SnsNotifier
 def test_aws_config_defaults_and_env_overrides(monkeypatch):
     cfg = load_config("config/config.json")
     assert cfg.aws.enabled is False
-    assert cfg.aws.region == "ap-south-1"
+    assert cfg.aws.region == "ap-southeast-2"
     assert cfg.aws.schedule_cron_utc == "cron(30 3 * * ? *)"
     assert cfg.aws.schedule_description == "9:00 AM IST daily"
 
-    monkeypatch.setenv("AWS_REGION", "ap-south-1")
+    monkeypatch.setenv("AWS_REGION", "ap-southeast-2")
     monkeypatch.setenv("AWS_S3_BUCKET", "punit-stock-automation-demo")
-    monkeypatch.setenv("AWS_SNS_TOPIC_ARN", "arn:aws:sns:ap-south-1:218133495149:stock-alerts")
+    monkeypatch.setenv("AWS_SNS_TOPIC_ARN", "arn:aws:sns:ap-southeast-2:218133495149:stock-alerts")
     monkeypatch.setenv("STAGE10_AWS_ENABLED", "true")
     monkeypatch.setenv("STAGE10_SNS_ENABLED", "true")
 

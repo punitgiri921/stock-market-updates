@@ -637,40 +637,46 @@
       "event": "Step 1 S3 Bucket Created (stock-market-automation-218133495149-ap-south) & Real-World Examples",
       "simple_detail": "Replaced analogies with concrete real-world industry examples, separated permanent Console/CLI/SDK/CDK creation steps from your verification notes, and recorded that your new bucket 'stock-market-automation-218133495149-ap-south' currently sits in Sydney (ap-southeast-2).",
       "technical_detail": "Added provisioning_notes field to _render_aws_provisioning() so original step-by-step instructions stay preserved alongside live provisioning status in learning_state.json."
+    },
+    {
+      "date": "2026-12-18",
+      "event": "Steps 1 & 2 Provisioned (S3 + CloudFront HTTPS) & Confirmed Allowed Region ap-southeast-2",
+      "simple_detail": "Verified your S3 bucket ('input/expected_prices.xlsx' uploaded, OAC bucket policy active) and live CloudFront distribution ('https://d3djbpe280xavm.cloudfront.net', Free $0/mo plan, DefaultRootObject=index.html). Also discovered your AWS Organization Service Control Policy blocks Mumbai (ap-south-1) and allows Sydney (ap-southeast-2), so Steps 3–8 align cleanly to ap-southeast-2.",
+      "technical_detail": "Marked Step 1 (S3 ap-southeast-2) and Step 2 (CloudFront E1RMCA7Z90ITI0, OAC E2G8H8OJZF03I2) PROVISIONED; updated region defaults in config.json, config_loader.py, .env.example, tests/test_stage10_cloud.py, and deploy/aws/README.md to ap-southeast-2."
     }
   ],
   "aws_provisioning": {
     "simple_overview": "You are provisioning AWS manually step by step in Console UI. Every resource card below keeps its permanent step-by-step instructions (Console, CLI, SDK, CDK) alongside a separate box showing what we actually provisioned and verified.",
     "environment_summary": {
       "AWS Account ID": "218133495149 (IAM user: punitgiri921)",
-      "Primary Region": "ap-south-1 (Asia Pacific Mumbai)",
-      "S3 Bucket (Step 1)": "stock-market-automation-218133495149-ap-south (Currently ap-southeast-2 in Console screenshot)",
-      "Daily Schedule": "9:00 AM IST daily -> cron(30 3 * * ? *)",
-      "Option A Web Link": "Private S3 bucket + CloudFront HTTPS (default root: index.html)",
-      "Alert Channel": "Amazon SNS Email Subscription ($70.00 crossing & recovery)"
+      "Active AWS Region": "ap-southeast-2 (Asia Pacific Sydney — permitted by Org SCP p-x95latq0)",
+      "S3 Bucket (Step 1)": "stock-market-automation-218133495149-ap-south (PROVISIONED)",
+      "CloudFront URL (Step 2)": "https://d3djbpe280xavm.cloudfront.net (E1RMCA7Z90ITI0 | Free $0/mo | PROVISIONED)",
+      "Daily Schedule": "9:00 AM IST daily -> cron(0 9 * * ? *) Asia/Kolkata (cron(30 3 * * ? *) UTC)",
+      "Alert Channel": "Amazon SNS Email Subscription in ap-southeast-2 ($70.00 crossing & recovery)"
     },
     "steps": [
       {
         "step_no": 1,
         "service": "Amazon S3",
         "resource_label": "Private Storage Bucket",
-        "status": "IN_PROGRESS",
+        "status": "PROVISIONED",
         "simple_purpose": "Permanent cloud object storage that saves files reliably outside temporary compute containers.",
         "real_world_example": "Companies like Netflix, Airbnb, and e-commerce platforms store uploaded user photos, PDF invoices, CSV exports, and backups in Amazon S3 so their application servers can restart or shut down anytime without losing files.",
         "project_use_case": "Stores your Target Price sheet (input/expected_prices.xlsx), appends new daily results into output/stock_market_results.xlsx, archives logs & failure PNGs, and holds index.html + workbook downloads for CloudFront.",
-        "exact_configuration": "Observed in Screenshot (2026-12-18 00:23:05 IST): stock-market-automation-218133495149-ap-south | Region in Screenshot: Asia Pacific (Sydney) ap-southeast-2 | Confirm: keep ap-southeast-2 OR recreate selecting ap-south-1 inside Create bucket form",
+        "exact_configuration": "PROVISIONED: stock-market-automation-218133495149-ap-south | Region: ap-southeast-2 (Sydney) | Object verified: input/expected_prices.xlsx (5,130 bytes) | BucketPolicy: PolicyForCloudFrontPrivateContent (E1RMCA7Z90ITI0)",
         "provisioning_notes": [
-          "Created bucket: stock-market-automation-218133495149-ap-south (screenshot 2026-12-18 00:23:05 IST).",
-          "Region check from screenshot: AWS Region shows 'Asia Pacific (Sydney) ap-southeast-2'. Inside the S3 Create bucket form, the AWS Region dropdown under General configuration must be changed explicitly to Asia Pacific (Mumbai) ap-south-1 if you want Mumbai.",
-          "Either choice works: (A) Recreate once with AWS Region = ap-south-1 inside the Create bucket dropdown (keeps all services in Mumbai), OR (B) Keep Sydney ap-southeast-2 for S3 (works fine with CloudFront & boto3).",
-          "Verify folder 'input/' contains your uploaded config/expected_prices.xlsx inside the final bucket."
+          "Bucket live: stock-market-automation-218133495149-ap-south in Asia Pacific (Sydney) ap-southeast-2.",
+          "Why Sydney ap-southeast-2: Checked live AWS Organization SCP (p-x95latq0 under Org 630185892636) — your account explicitly denies ap-south-1 (Mumbai) and permits ap-southeast-2 (Sydney).",
+          "Verified objects inside bucket: input/expected_prices.xlsx (5,130 bytes).",
+          "Verified CloudFront OAC Bucket Policy 'PolicyForCloudFrontPrivateContent' is attached cleanly (optional future hardening: narrow Resource to /index.html and /downloads/*)."
         ],
         "methods": {
           "console": {
             "when_to_use": "Best when learning AWS visually for the first time — permanent click-by-click instructions.",
             "steps": [
               "1. Open AWS Console -> search 'S3' -> click the orange 'Create bucket' button.",
-              "2. General configuration -> AWS Region dropdown INSIDE THE FORM: select 'Asia Pacific (Mumbai) ap-south-1' (do not rely only on the top-right bar!).",
+              "2. General configuration -> AWS Region dropdown INSIDE THE FORM: select 'Asia Pacific (Sydney) ap-southeast-2' (permitted by your AWS Organization SCP).",
               "3. Bucket type: keep 'General purpose'.",
               "4. Bucket name: enter 'stock-market-automation-218133495149-ap-south' (or another unique lowercase name).",
               "5. Object Ownership: keep 'ACLs disabled (recommended)'.",
@@ -681,18 +687,18 @@
             ]
           },
           "cli": {
-            "when_to_use": "Best for quick repeatable terminal scripts without clicking through Console forms (forces --region ap-south-1 explicitly).",
+            "when_to_use": "Best for quick repeatable terminal scripts without clicking through Console forms (forces --region ap-southeast-2 explicitly).",
             "steps": [
               "Run these 5 AWS CLI commands in PowerShell from your repo root:"
             ],
-            "code": "aws s3api create-bucket `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --region ap-south-1 `\n  --create-bucket-configuration LocationConstraint=ap-south-1\n\naws s3api put-public-access-block `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --public-access-block-configuration \"BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true\"\n\naws s3api put-bucket-versioning `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --versioning-configuration Status=Enabled\n\naws s3api put-bucket-encryption `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --server-side-encryption-configuration '{\"Rules\":[{\"ApplyServerSideEncryptionByDefault\":{\"SSEAlgorithm\":\"AES256\"},\"BucketKeyEnabled\":true}]}'\n\naws s3 cp config/expected_prices.xlsx s3://stock-market-automation-218133495149-ap-south/input/expected_prices.xlsx"
+            "code": "aws s3api create-bucket `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --region ap-southeast-2 `\n  --create-bucket-configuration LocationConstraint=ap-southeast-2\n\naws s3api put-public-access-block `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --public-access-block-configuration \"BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true\"\n\naws s3api put-bucket-versioning `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --versioning-configuration Status=Enabled\n\naws s3api put-bucket-encryption `\n  --bucket stock-market-automation-218133495149-ap-south `\n  --server-side-encryption-configuration '{\"Rules\":[{\"ApplyServerSideEncryptionByDefault\":{\"SSEAlgorithm\":\"AES256\"},\"BucketKeyEnabled\":true}]}'\n\naws s3 cp config/expected_prices.xlsx s3://stock-market-automation-218133495149-ap-south/input/expected_prices.xlsx"
           },
           "sdk": {
             "when_to_use": "Best when Python automation apps create or configure dynamic storage buckets programmatically at runtime using boto3.",
             "steps": [
               "Equivalent Python boto3 code (uses the same boto3 library pinned in requirements.txt):"
             ],
-            "code": "import boto3\n\nbucket = \"stock-market-automation-218133495149-ap-south\"\ns3 = boto3.client(\"s3\", region_name=\"ap-south-1\")\n\ns3.create_bucket(\n    Bucket=bucket,\n    CreateBucketConfiguration={\"LocationConstraint\": \"ap-south-1\"},\n)\ns3.put_public_access_block(\n    Bucket=bucket,\n    PublicAccessBlockConfiguration={\n        \"BlockPublicAcls\": True,\n        \"IgnorePublicAcls\": True,\n        \"BlockPublicPolicy\": True,\n        \"RestrictPublicBuckets\": True,\n    },\n)\ns3.put_bucket_versioning(\n    Bucket=bucket,\n    VersioningConfiguration={\"Status\": \"Enabled\"},\n)\ns3.upload_file(\"config/expected_prices.xlsx\", bucket, \"input/expected_prices.xlsx\")"
+            "code": "import boto3\n\nbucket = \"stock-market-automation-218133495149-ap-south\"\ns3 = boto3.client(\"s3\", region_name=\"ap-southeast-2\")\n\ns3.create_bucket(\n    Bucket=bucket,\n    CreateBucketConfiguration={\"LocationConstraint\": \"ap-southeast-2\"},\n)\ns3.put_public_access_block(\n    Bucket=bucket,\n    PublicAccessBlockConfiguration={\n        \"BlockPublicAcls\": True,\n        \"IgnorePublicAcls\": True,\n        \"BlockPublicPolicy\": True,\n        \"RestrictPublicBuckets\": True,\n    },\n)\ns3.put_bucket_versioning(\n    Bucket=bucket,\n    VersioningConfiguration={\"Status\": \"Enabled\"},\n)\ns3.upload_file(\"config/expected_prices.xlsx\", bucket, \"input/expected_prices.xlsx\")"
           },
           "cdk": {
             "when_to_use": "Best for production Infrastructure as Code (IaC): version-controlled Python definitions deploy identically across dev/prod with cdk deploy.",
@@ -707,11 +713,16 @@
         "step_no": 2,
         "service": "Amazon CloudFront",
         "resource_label": "HTTPS Live Web Link (Option A)",
-        "status": "NEXT",
+        "status": "PROVISIONED",
         "simple_purpose": "Global HTTPS delivery doorway (Content Delivery Network) that securely serves specific approved web files from your private S3 bucket.",
         "real_world_example": "Web applications like news portals, Spotify Web, and Power BI / analytics portals use CloudFront to deliver static HTML dashboards, CSS, and downloadable reports fast over HTTPS from nearby edge locations (like Mumbai/Delhi) while keeping backend S3 storage locked private.",
-        "project_use_case": "Powers your shareable Option A Live Web Link (https://...cloudfront.net/), loading index.html generated by dashboard_builder.py and letting users click 'Download Latest Excel Workbook' safely without making the whole S3 bucket public.",
-        "exact_configuration": "NEXT STEP — Origin: stock-market-automation-218133495149-ap-south.s3.ap-south-1.amazonaws.com (OAC) | Viewer=Redirect HTTP to HTTPS | WAF=Disabled | DefaultRootObject=index.html | Apply Copy-Policy to S3",
+        "project_use_case": "Powers your shareable Option A Live Web Link (https://d3djbpe280xavm.cloudfront.net/), loading index.html generated by dashboard_builder.py and letting users click 'Download Latest Excel Workbook' safely without making the whole S3 bucket public.",
+        "exact_configuration": "PROVISIONED: Distribution ID E1RMCA7Z90ITI0 | Domain: https://d3djbpe280xavm.cloudfront.net | Plan: Free ($0/mo) | Origin: stock-market-automation-218133495149-ap-south.s3.ap-southeast-2.amazonaws.com | OAC: E2G8H8OJZF03I2 (sigv4) | DefaultRootObject: index.html",
+        "provisioning_notes": [
+          "Distribution Name: stock-market-dashboard | Distribution ID: E1RMCA7Z90ITI0 | Status: Deployed.",
+          "Live Web Link: https://d3djbpe280xavm.cloudfront.net (note: it will show NoSuchKey/404 until Step 7/first cloud run uploads index.html to S3).",
+          "Verified OAC 'E2G8H8OJZF03I2' (sigv4, always) attached to Origin + DefaultRootObject = 'index.html' + Free plan ($0/month)."
+        ],
         "methods": {
           "console": {
             "when_to_use": "Step-by-step AWS Console 6-step wizard clicks to attach CloudFront ($0/mo Free flat-rate plan) in front of your private S3 bucket.",
@@ -753,18 +764,22 @@
         "step_no": 3,
         "service": "Amazon SNS",
         "resource_label": "Email Threshold Alert Topic",
-        "status": "PENDING",
+        "status": "NEXT",
         "simple_purpose": "Publish/Subscribe messaging service that broadcasts notifications instantly to subscribed emails, phones, or apps.",
         "real_world_example": "On e-commerce or banking systems, when a payment fails or fraud threshold triggers, the payment service publishes one event message to Amazon SNS, and AWS immediately emails or texts all subscribed operations engineers without the payment code needing SMTP passwords.",
         "project_use_case": "Receives real-time calls from SnsNotifier (notification.py) whenever Scenario B detects a price crossing strictly below $70.00 (CROSSING_BELOW) or rising back to $70.00+ (RECOVERY), mailing your inbox without spamming repeat polls.",
-        "exact_configuration": "Pending Step 2 (CloudFront) — Planned: Standard Topic 'stock-market-alerts' in ap-south-1 + Email subscription confirmation",
+        "exact_configuration": "NEXT STEP — Ensure Console top-right Region is Asia Pacific (Sydney) ap-southeast-2 | Create Standard Topic 'stock-market-alerts' + Email Subscription (confirm inbox link!)",
         "methods": {
           "console": {
-            "when_to_use": "Fastest visual setup — create a Standard Topic, add Email subscription, and click the confirmation email.",
+            "when_to_use": "Fastest visual setup — create a Standard Topic in ap-southeast-2, add Email subscription, and click the confirmation email.",
             "steps": [
-              "Search 'SNS' -> Topics -> Create topic -> Type: Standard -> Name: stock-market-alerts -> Create topic.",
-              "Open topic -> Create subscription -> Protocol: Email -> Endpoint: your email address -> Create subscription.",
-              "Open your inbox and click 'Confirm subscription' inside the email from AWS Notifications."
+              "1. IMPORTANT REGION CHECK: In AWS Console top-right bar, select 'Asia Pacific (Sydney) ap-southeast-2' (your Org SCP blocks ap-south-1).",
+              "2. Search 'SNS' -> open Simple Notification Service -> click 'Topics' -> click 'Create topic'.",
+              "3. Type: select 'Standard' (not FIFO) | Name: type 'stock-market-alerts' | Display name (optional): 'StockAlert' -> click 'Create topic'.",
+              "4. Copy your new Topic ARN (arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts).",
+              "5. On the topic page -> 'Subscriptions' tab -> click 'Create subscription'.",
+              "6. Protocol: select 'Email' | Endpoint: enter your personal email address -> click 'Create subscription'.",
+              "7. Open your email inbox -> find 'AWS Notification - Subscription Confirmation' -> click 'Confirm subscription' -> refresh SNS Subscriptions tab to verify Status = 'Confirmed'."
             ]
           },
           "cli": {
@@ -772,14 +787,14 @@
             "steps": [
               "Run in PowerShell after choosing your email address:"
             ],
-            "code": "aws sns create-topic --name stock-market-alerts --region ap-south-1\naws sns subscribe `\n  --topic-arn arn:aws:sns:ap-south-1:218133495149:stock-market-alerts `\n  --protocol email `\n  --notification-endpoint your@email.com `\n  --region ap-south-1"
+            "code": "aws sns create-topic --name stock-market-alerts --region ap-southeast-2\naws sns subscribe `\n  --topic-arn arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts `\n  --protocol email `\n  --notification-endpoint your@email.com `\n  --region ap-southeast-2"
           },
           "sdk": {
             "when_to_use": "Programmatic topic & subscriber creation in Python boto3.",
             "steps": [
               "Equivalent Python boto3 code:"
             ],
-            "code": "import boto3\nsns = boto3.client(\"sns\", region_name=\"ap-south-1\")\ntopic = sns.create_topic(Name=\"stock-market-alerts\")\nsns.subscribe(TopicArn=topic[\"TopicArn\"], Protocol=\"email\", Endpoint=\"your@email.com\")"
+            "code": "import boto3\nsns = boto3.client(\"sns\", region_name=\"ap-southeast-2\")\ntopic = sns.create_topic(Name=\"stock-market-alerts\")\nsns.subscribe(TopicArn=topic[\"TopicArn\"], Protocol=\"email\", Endpoint=\"your@email.com\")"
           },
           "cdk": {
             "when_to_use": "Declarative topic + email subscription in Python CDK.",
@@ -798,12 +813,12 @@
         "simple_purpose": "Private cloud repository inside AWS that stores your packaged Docker container images securely so cloud runners can pull them quickly.",
         "real_world_example": "Software teams at SaaS companies build Docker images inside GitHub Actions and push them to private Amazon ECR repositories (`:latest`, `:v1.4`) so production servers download exact, tested environments rather than installing packages on live servers.",
         "project_use_case": "Holds the Ubuntu + Playwright Chromium + Python 3.11 + boto3 Docker image we built from your Dockerfile so ECS Fargate runs identical code locally and in the cloud.",
-        "exact_configuration": "Pending Step 3 — Planned: Private ECR repository 'stock-market-automation' in ap-south-1 (image scan optional, immutable or mutable latest tag)",
+        "exact_configuration": "Pending Step 3 — Planned: Private ECR repository 'stock-market-automation' in ap-southeast-2",
         "methods": {
           "console": {
             "when_to_use": "Gives exact copy-paste 'View push commands' tailored to your Account 218133495149.",
             "steps": [
-              "Search 'ECR' -> Repositories -> Create repository -> Visibility: Private -> Name: stock-market-automation -> Create.",
+              "Select Region 'Asia Pacific (Sydney) ap-southeast-2' -> Search 'ECR' -> Repositories -> Create repository -> Visibility: Private -> Name: stock-market-automation -> Create.",
               "Click into repository -> click 'View push commands' -> follow the 4 Windows PowerShell commands (login, tag, push)."
             ]
           },
@@ -812,14 +827,14 @@
             "steps": [
               "Create repo & push local stock-market-automation:latest image:"
             ],
-            "code": "aws ecr create-repository --repository-name stock-market-automation --region ap-south-1\naws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-south-1.amazonaws.com\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-south-1.amazonaws.com/stock-market-automation:latest\ndocker push 218133495149.dkr.ecr.ap-south-1.amazonaws.com/stock-market-automation:latest"
+            "code": "aws ecr create-repository --repository-name stock-market-automation --region ap-southeast-2\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"
           },
           "sdk": {
             "when_to_use": "Programmatic ECR repo provisioning via Python boto3 (docker push itself still runs via Docker CLI).",
             "steps": [
               "Create repository via boto3:"
             ],
-            "code": "import boto3\necr = boto3.client(\"ecr\", region_name=\"ap-south-1\")\nresp = ecr.create_repository(repositoryName=\"stock-market-automation\")\nprint(resp[\"repository\"][\"repositoryUri\"])"
+            "code": "import boto3\necr = boto3.client(\"ecr\", region_name=\"ap-southeast-2\")\nresp = ecr.create_repository(repositoryName=\"stock-market-automation\")\nprint(resp[\"repository\"][\"repositoryUri\"])"
           },
           "cdk": {
             "when_to_use": "Best of all: CDK DockerImageAsset builds and pushes your local Dockerfile straight to ECR automatically during cdk deploy.",
@@ -838,12 +853,12 @@
         "simple_purpose": "Centralized log storage where cloud containers stream every printed terminal line automatically, with auto-expiry retention to keep storage costs near zero.",
         "real_world_example": "When an overnight ETL job or web API throws an error at 3 AM, engineers open CloudWatch Logs the next morning to filter searchable logs by timestamps or request IDs, with a 14-day retention rule automatically cleaning old logs.",
         "project_use_case": "Captures every timestamped line stamped with RunID (e.g. 'Scenario A complete: ok=9', '[ALERT:CROSSING_BELOW]', errors) printed by logger.py and main.py inside ECS Fargate, expiring old logs cleanly after 14 days.",
-        "exact_configuration": "Pending Step 4 — Planned: Log group '/ecs/stock-market-automation' in ap-south-1 | Retention=14 days",
+        "exact_configuration": "Pending Step 4 — Planned: Log group '/ecs/stock-market-automation' in ap-southeast-2 | Retention=14 days",
         "methods": {
           "console": {
             "when_to_use": "Simple UI screen to pre-create the log group and set a 14-day retention limit before ECS creates an infinite-retention default.",
             "steps": [
-              "Search 'CloudWatch' -> Logs -> Log groups -> Create log group.",
+              "Ensure Region = ap-southeast-2 -> Search 'CloudWatch' -> Logs -> Log groups -> Create log group.",
               "Name: /ecs/stock-market-automation | Retention setting: 2 weeks (14 days) -> Create."
             ]
           },
@@ -852,14 +867,14 @@
             "steps": [
               "Run in AWS CLI:"
             ],
-            "code": "aws logs create-log-group --log-group-name /ecs/stock-market-automation --region ap-south-1\naws logs put-retention-policy --log-group-name /ecs/stock-market-automation --retention-in-days 14 --region ap-south-1"
+            "code": "aws logs create-log-group --log-group-name /ecs/stock-market-automation --region ap-southeast-2\naws logs put-retention-policy --log-group-name /ecs/stock-market-automation --retention-in-days 14 --region ap-southeast-2"
           },
           "sdk": {
             "when_to_use": "Useful when Python setup scripts standardize retention policies across environments.",
             "steps": [
               "Equivalent Python boto3 code:"
             ],
-            "code": "import boto3\nlogs = boto3.client(\"logs\", region_name=\"ap-south-1\")\nlogs.create_log_group(logGroupName=\"/ecs/stock-market-automation\")\nlogs.put_retention_policy(logGroupName=\"/ecs/stock-market-automation\", retentionInDays=14)"
+            "code": "import boto3\nlogs = boto3.client(\"logs\", region_name=\"ap-southeast-2\")\nlogs.create_log_group(logGroupName=\"/ecs/stock-market-automation\")\nlogs.put_retention_policy(logGroupName=\"/ecs/stock-market-automation\", retentionInDays=14)"
           },
           "cdk": {
             "when_to_use": "Ensures ECS tasks never leak infinite unexpiring logs.",
@@ -924,10 +939,10 @@
           "console": {
             "when_to_use": "Clear form showing CPU/RAM sizing (~$0.05/month for 2 min/day!), logging driver, and environment variables.",
             "steps": [
-              "Search 'ECS' -> Clusters -> Create cluster -> Name: stock-market-cluster (AWS Fargate serverless) -> Create.",
+              "Search 'ECS' (Region: ap-southeast-2) -> Clusters -> Create cluster -> Name: stock-market-cluster (AWS Fargate serverless) -> Create.",
               "Task definitions -> Create new task definition -> Family: stock-market-task -> Launch type: AWS Fargate -> 0.5 vCPU / 1 GB memory.",
               "Assign Task Role = StockAutomationTaskRole & Execution Role = ecsTaskExecutionRole.",
-              "Container -> Image URI = your ECR image -> Environment vars (STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_REGION=ap-south-1, AWS_S3_BUCKET=..., AWS_SNS_TOPIC_ARN=...) -> Log group = /ecs/stock-market-automation.",
+              "Container -> Image URI = your ECR image -> Environment vars (STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_REGION=ap-southeast-2, AWS_S3_BUCKET=stock-market-automation-218133495149-ap-south, AWS_SNS_TOPIC_ARN=...) -> Log group = /ecs/stock-market-automation.",
               "Test 1 manual Run task inside default VPC subnet with Public IP = Turned ON!"
             ]
           },
@@ -936,14 +951,14 @@
             "steps": [
               "Create cluster, register task definition JSON, and launch a manual verification task:"
             ],
-            "code": "aws ecs create-cluster --cluster-name stock-market-cluster --region ap-south-1\naws ecs register-task-definition --cli-input-json file://task-def.json --region ap-south-1\naws ecs run-task --cluster stock-market-cluster --task-definition stock-market-task --launch-type FARGATE --network-configuration \"awsvpcConfiguration={subnets=[subnet-xxx],assignPublicIp=ENABLED}\" --region ap-south-1"
+            "code": "aws ecs create-cluster --cluster-name stock-market-cluster --region ap-southeast-2\naws ecs register-task-definition --cli-input-json file://task-def.json --region ap-southeast-2\naws ecs run-task --cluster stock-market-cluster --task-definition stock-market-task --launch-type FARGATE --network-configuration \"awsvpcConfiguration={subnets=[subnet-xxx],assignPublicIp=ENABLED}\" --region ap-southeast-2"
           },
           "sdk": {
             "when_to_use": "Lets another Python service or Lambda trigger ECS tasks on demand.",
             "steps": [
               "Run task on demand via Python boto3:"
             ],
-            "code": "import boto3\necs = boto3.client(\"ecs\", region_name=\"ap-south-1\")\necs.run_task(\n    cluster=\"stock-market-cluster\",\n    taskDefinition=\"stock-market-task\",\n    launchType=\"FARGATE\",\n    networkConfiguration={\"awsvpcConfiguration\": {\"subnets\": [\"subnet-xxx\"], \"assignPublicIp\": \"ENABLED\"}},\n)"
+            "code": "import boto3\necs = boto3.client(\"ecs\", region_name=\"ap-southeast-2\")\necs.run_task(\n    cluster=\"stock-market-cluster\",\n    taskDefinition=\"stock-market-task\",\n    launchType=\"FARGATE\",\n    networkConfiguration={\"awsvpcConfiguration\": {\"subnets\": [\"subnet-xxx\"], \"assignPublicIp\": \"ENABLED\"}},\n)"
           },
           "cdk": {
             "when_to_use": "Defines Cluster, FargateTaskDefinition, ContainerImage, LogDriver, and Env Vars cleanly in one class.",
@@ -978,14 +993,14 @@
             "steps": [
               "Create daily 9:00 AM Asia/Kolkata schedule targeting ECS:"
             ],
-            "code": "aws scheduler create-schedule `\n  --name daily-9am-ist-stock-run `\n  --schedule-expression \"cron(0 9 * * ? *)\" `\n  --schedule-expression-timezone \"Asia/Kolkata\" `\n  --flexible-time-window '{\"Mode\":\"OFF\"}' `\n  --target file://ecs-target.json `\n  --region ap-south-1"
+            "code": "aws scheduler create-schedule `\n  --name daily-9am-ist-stock-run `\n  --schedule-expression \"cron(0 9 * * ? *)\" `\n  --schedule-expression-timezone \"Asia/Kolkata\" `\n  --flexible-time-window '{\"Mode\":\"OFF\"}' `\n  --target file://ecs-target.json `\n  --region ap-southeast-2"
           },
           "sdk": {
             "when_to_use": "Dynamic schedule management from a Python backend or admin tool.",
             "steps": [
               "Equivalent Python boto3 Scheduler call:"
             ],
-            "code": "import boto3\nsch = boto3.client(\"scheduler\", region_name=\"ap-south-1\")\nsch.create_schedule(\n    Name=\"daily-9am-ist-stock-run\",\n    ScheduleExpression=\"cron(0 9 * * ? *)\",\n    ScheduleExpressionTimezone=\"Asia/Kolkata\",\n    FlexibleTimeWindow={\"Mode\": \"OFF\"},\n    Target={\"Arn\": cluster_arn, \"RoleArn\": scheduler_role_arn, \"EcsParameters\": {\"TaskDefinitionArn\": task_def_arn, \"LaunchType\": \"FARGATE\"}},\n)"
+            "code": "import boto3\nsch = boto3.client(\"scheduler\", region_name=\"ap-southeast-2\")\nsch.create_schedule(\n    Name=\"daily-9am-ist-stock-run\",\n    ScheduleExpression=\"cron(0 9 * * ? *)\",\n    ScheduleExpressionTimezone=\"Asia/Kolkata\",\n    FlexibleTimeWindow={\"Mode\": \"OFF\"},\n    Target={\"Arn\": cluster_arn, \"RoleArn\": scheduler_role_arn, \"EcsParameters\": {\"TaskDefinitionArn\": task_def_arn, \"LaunchType\": \"FARGATE\"}},\n)"
           },
           "cdk": {
             "when_to_use": "Zero manual wiring: CDK creates the Schedule, target ECS task, AND Scheduler execution IAM role together cleanly.",

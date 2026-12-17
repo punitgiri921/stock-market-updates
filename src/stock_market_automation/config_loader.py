@@ -139,7 +139,7 @@ class AwsConfig:
     """Optional Stage 10 AWS cloud deployment & static web showcase settings."""
 
     enabled: bool = False
-    region: str = "ap-south-1"
+    region: str = "ap-southeast-2"
     s3_bucket: str = ""
     s3_results_key: str = "output/stock_market_results.xlsx"
     s3_expected_prices_key: str = "input/expected_prices.xlsx"
@@ -250,7 +250,7 @@ def _parse_scenario_b(b_raw: dict[str, Any]) -> ScenarioBConfig:
 def _parse_aws(aws_raw: Any) -> AwsConfig:
     if not isinstance(aws_raw, dict):
         raise ConfigurationError("'aws' config section must be a JSON object")
-    region = str(aws_raw.get("region", "ap-south-1")).strip()
+    region = str(aws_raw.get("region", "ap-southeast-2")).strip()
     if not region:
         raise ConfigurationError("'aws.region' must not be blank")
     return AwsConfig(
