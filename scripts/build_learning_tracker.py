@@ -271,10 +271,10 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
             clicks = "".join(f"<li>{_esc(c)}</li>" for c in st.get("console_steps", []))
             method_block = f"<ul>{clicks}</ul>" if clicks else ""
 
-        analogy_html = (
-            f"<div class='tier-box'><span class='tier-label'>💡 Real-World Analogy &amp; Example</span>"
-            f"<p>{_esc(st['analogy_example'])}</p></div>"
-            if st.get("analogy_example")
+        example_html = (
+            f"<div class='tier-box'><span class='tier-label'>🌍 Real-World Example</span>"
+            f"<p>{_esc(st['real_world_example'])}</p></div>"
+            if st.get("real_world_example")
             else ""
         )
         usecase_html = (
@@ -284,8 +284,8 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
             else ""
         )
         context_grid = (
-            f"<div class='tier-grid' style='margin:0.65rem 0 0.75rem;'>{analogy_html}{usecase_html}</div>"
-            if (analogy_html or usecase_html)
+            f"<div class='tier-grid' style='margin:0.65rem 0 0.75rem;'>{example_html}{usecase_html}</div>"
+            if (example_html or usecase_html)
             else ""
         )
 

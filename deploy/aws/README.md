@@ -31,7 +31,7 @@ docker run --rm stock-market-automation:latest --scenario all --dry-run --build-
 
 Once you confirm Docker works locally and are ready to deploy to AWS `ap-south-1`:
 
-1. Create private S3 bucket `stock-market-automation-218133495149-ap-south-1` and upload `config/expected_prices.xlsx` to `s3://.../input/expected_prices.xlsx`.
+1. Private S3 bucket `stock-market-automation-218133495149-ap-south` created (`ap-south-1`) with `config/expected_prices.xlsx` uploaded to `s3://.../input/expected_prices.xlsx`.
 2. Create SNS topic `stock-market-alerts` in `ap-south-1`, subscribe your email address, and click **Confirm subscription** in the confirmation email from AWS.
 3. Create ECR repository `stock-market-automation`, authenticate Docker (`aws ecr get-login-password`), tag, and push the image.
 4. Create CloudWatch Log Group `/ecs/stock-market-automation` (`--retention-in-days 14`), IAM ECS execution/task roles (scoped strictly to your S3 bucket + SNS topic), ECS cluster `stock-market-cluster`, and Fargate Task Definition (`STAGE10_AWS_ENABLED=true`, `STAGE10_SNS_ENABLED=true`, `AWS_REGION=ap-south-1`, `AWS_S3_BUCKET=...`, `AWS_SNS_TOPIC_ARN=...`).
