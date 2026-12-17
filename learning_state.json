@@ -628,13 +628,13 @@
     },
     {
       "date": "2026-12-17",
-      "event": "Step 1 S3 Bucket Created & Added Console / CLI / SDK / CDK Navigator",
-      "simple_detail": "Verified your S3 bucket creation screenshot (noticed it landed in Sydney ap-southeast-2 instead of Mumbai ap-south-1, so gave clean fix options before CloudFront) and added interactive tabs in the HTML guide comparing AWS Console UI, AWS CLI, Python boto3 SDK, and AWS CDK for S3 and CloudFront.",
-      "technical_detail": "Upgraded _render_aws_provisioning() in build_learning_tracker.py with per-step method switcher tabs (console/cli/sdk/cdk) and documented Step 1 S3 & Step 2 CloudFront OAC provisioning."
+      "event": "Added Rich Resource Purposes, Analogies & All 8 AWS Method Guides",
+      "simple_detail": "Expanded the AWS Provisioning Log tab so every single cloud service (S3, CloudFront, SNS, ECR, CloudWatch, IAM, ECS Fargate, and EventBridge) explains its plain-English purpose, a real-world analogy, its exact role in our Stock Market project, plus interactive Console / CLI / SDK / CDK guides.",
+      "technical_detail": "Expanded aws_provisioning.steps to 8 individual resources in learning_state.json and added Purpose / Analogy / Project Use Case cards inside _render_aws_provisioning()."
     }
   ],
   "aws_provisioning": {
-    "simple_overview": "You are provisioning AWS manually step by step in Console UI. Use the interactive tabs inside each step card below to compare how engineers create the exact same resource via Console UI, AWS CLI, Python SDK (boto3), or AWS CDK (Infrastructure as Code).",
+    "simple_overview": "You are provisioning AWS manually step by step in Console UI. Every resource below explains WHY it exists (Purpose + Everyday Analogy), HOW our Stock Market project uses it, and lets you switch between Console UI, AWS CLI, Python SDK (boto3), and AWS CDK.",
     "environment_summary": {
       "AWS Account ID": "218133495149 (IAM user: punitgiri921)",
       "Target Region": "ap-south-1 (Asia Pacific Mumbai) — check Step 1 note on Sydney ap-southeast-2",
@@ -648,7 +648,9 @@
         "service": "Amazon S3",
         "resource_label": "Private Storage Bucket",
         "status": "IN_PROGRESS",
-        "simple_purpose": "Your cloud filing cabinet: holds your Target Price Excel file (input/), permanent run history Excel workbook (output/), failure screenshots, logs, and the index.html dashboard webpage.",
+        "simple_purpose": "Permanent cloud file storage (object storage) that keeps files safe even when temporary cloud containers turn off and disappear.",
+        "analogy_example": "Like a locked office filing cabinet (or Google Drive vault): temporary workers come and go each morning, but the filing cabinet holds every past sheet and folder permanently.",
+        "project_use_case": "Stores your Target Price input sheet (input/expected_prices.xlsx), appends new daily results into output/stock_market_results.xlsx, archives logs & failure PNGs, and holds index.html + workbook downloads for CloudFront.",
         "exact_configuration": "Created: stock-market-automation-218133495149-ap-south-1 (2026-12-17 19:22:12 IST) | REGION CHECK: Screenshot shows 'Asia Pacific (Sydney) ap-southeast-2' instead of 'ap-south-1' Mumbai | BlockAllPublicAccess=ON | Uploaded: input/expected_prices.xlsx",
         "methods": {
           "console": {
@@ -657,7 +659,7 @@
               "Created in Console screenshot: stock-market-automation-218133495149-ap-south-1 with input/expected_prices.xlsx uploaded.",
               "IMPORTANT REGION CATCH: Your screenshot shows AWS Region = Asia Pacific (Sydney) ap-southeast-2 instead of Mumbai (ap-south-1). S3 regions cannot be edited after creation.",
               "Option A (Recommended, 2 min): In S3, select the bucket -> click Empty -> click Delete -> change top-right AWS Region to Mumbai (ap-south-1) -> Create bucket again with the same name & upload input/expected_prices.xlsx.",
-              "Option B: Keep the bucket in ap-southeast-2 (works with CloudFront globally, though ECS in Mumbai ap-south-1 incurs tiny cross-region transfer fees)."
+              "Option B: Keep the bucket in ap-southeast-2 (works with CloudFront globally, though ECS in Mumbai ap-south-1 incurs minor cross-region transfer fees)."
             ]
           },
           "cli": {
@@ -670,7 +672,7 @@
           "sdk": {
             "when_to_use": "Best when Python automation apps create or configure dynamic storage buckets programmatically at runtime using boto3.",
             "steps": [
-              "Equivalent Python boto3 code (already uses the same boto3 package we pinned in requirements.txt):"
+              "Equivalent Python boto3 code (uses the same boto3 library pinned in requirements.txt):"
             ],
             "code": "import boto3\n\nbucket = \"stock-market-automation-218133495149-ap-south-1\"\ns3 = boto3.client(\"s3\", region_name=\"ap-south-1\")\n\ns3.create_bucket(\n    Bucket=bucket,\n    CreateBucketConfiguration={\"LocationConstraint\": \"ap-south-1\"},\n)\ns3.put_public_access_block(\n    Bucket=bucket,\n    PublicAccessBlockConfiguration={\n        \"BlockPublicAcls\": True,\n        \"IgnorePublicAcls\": True,\n        \"BlockPublicPolicy\": True,\n        \"RestrictPublicBuckets\": True,\n    },\n)\ns3.put_bucket_versioning(\n    Bucket=bucket,\n    VersioningConfiguration={\"Status\": \"Enabled\"},\n)\ns3.upload_file(\"config/expected_prices.xlsx\", bucket, \"input/expected_prices.xlsx\")"
           },
@@ -688,7 +690,9 @@
         "service": "Amazon CloudFront",
         "resource_label": "HTTPS Live Web Link (Option A)",
         "status": "NEXT",
-        "simple_purpose": "Creates a clean public HTTPS web link (https://...cloudfront.net) that reads only your dashboard page and workbook download safely from your private S3 bucket.",
+        "simple_purpose": "Global HTTPS delivery doorway (Content Delivery Network) that securely serves specific approved files out of your private S3 bucket to any web browser.",
+        "analogy_example": "Like a locked museum display glass in front of a vault: visitors look at the clean exhibition page through HTTPS glass, while nobody can walk inside the back room holding your private files or logs.",
+        "project_use_case": "Powers your shareable Option A Live Web Link (https://...cloudfront.net/), loading index.html generated by dashboard_builder.py and letting users click 'Download Latest Excel Workbook' safely without making the whole S3 bucket public.",
         "exact_configuration": "Ready after confirming S3 region — Planned: Origin=S3 with OAC (Sign requests) | Viewer=Redirect HTTP to HTTPS | WAF=Disabled | DefaultRootObject=index.html | Apply Bucket Policy back in S3",
         "methods": {
           "console": {
@@ -732,31 +736,35 @@
         "service": "Amazon SNS",
         "resource_label": "Email Threshold Alert Topic",
         "status": "PENDING",
-        "simple_purpose": "Sends an email to your inbox whenever Scenario B detects a crossing strictly below $70.00 (or a recovery back above $70.00).",
+        "simple_purpose": "Publish/Subscribe messaging service that broadcasts notifications instantly to subscribed emails, phones, or apps.",
+        "analogy_example": "Like a newsletter bell or fire-alarm broadcast button: our robot does not manage email passwords or SMTP servers — it just presses 'Publish' once on the Topic, and AWS delivers the email to every confirmed subscriber.",
+        "project_use_case": "Receives real-time calls from SnsNotifier (notification.py) whenever Scenario B detects a price crossing strictly below $70.00 (CROSSING_BELOW) or rising back to $70.00+ (RECOVERY), mailing your inbox without spamming repeat polls.",
         "exact_configuration": "Pending Step 2 (CloudFront) — Planned: Standard Topic 'stock-market-alerts' in ap-south-1 + Email subscription confirmation",
         "methods": {
           "console": {
-            "when_to_use": "Simple 2-click Console setup with instant email confirmation link.",
+            "when_to_use": "Fastest visual setup — create a Standard Topic, add Email subscription, and click the confirmation email.",
             "steps": [
-              "Queued right after Step 2 (CloudFront) finishes."
+              "Search 'SNS' -> Topics -> Create topic -> Type: Standard -> Name: stock-market-alerts -> Create topic.",
+              "Open topic -> Create subscription -> Protocol: Email -> Endpoint: your email address -> Create subscription.",
+              "Open your inbox and click 'Confirm subscription' inside the email from AWS Notifications."
             ]
           },
           "cli": {
             "when_to_use": "One-liner SNS topic & email subscription in PowerShell.",
             "steps": [
-              "Preview AWS CLI commands for Step 3:"
+              "Run in PowerShell after choosing your email address:"
             ],
-            "code": "aws sns create-topic --name stock-market-alerts --region ap-south-1\naws sns subscribe --topic-arn arn:aws:sns:ap-south-1:218133495149:stock-market-alerts --protocol email --notification-endpoint your@email.com --region ap-south-1"
+            "code": "aws sns create-topic --name stock-market-alerts --region ap-south-1\naws sns subscribe `\n  --topic-arn arn:aws:sns:ap-south-1:218133495149:stock-market-alerts `\n  --protocol email `\n  --notification-endpoint your@email.com `\n  --region ap-south-1"
           },
           "sdk": {
-            "when_to_use": "Programmatic topic setup via Python boto3.",
+            "when_to_use": "Programmatic topic & subscriber creation in Python boto3.",
             "steps": [
-              "Equivalent Python boto3 calls:"
+              "Equivalent Python boto3 code:"
             ],
-            "code": "sns = boto3.client(\"sns\", region_name=\"ap-south-1\")\ntopic = sns.create_topic(Name=\"stock-market-alerts\")\nsns.subscribe(TopicArn=topic[\"TopicArn\"], Protocol=\"email\", Endpoint=\"your@email.com\")"
+            "code": "import boto3\nsns = boto3.client(\"sns\", region_name=\"ap-south-1\")\ntopic = sns.create_topic(Name=\"stock-market-alerts\")\nsns.subscribe(TopicArn=topic[\"TopicArn\"], Protocol=\"email\", Endpoint=\"your@email.com\")"
           },
           "cdk": {
-            "when_to_use": "Declarative topic + subscription in Python CDK.",
+            "when_to_use": "Declarative topic + email subscription in Python CDK.",
             "steps": [
               "Equivalent AWS CDK construct:"
             ],
@@ -766,25 +774,209 @@
       },
       {
         "step_no": 4,
-        "service": "Amazon ECR + CloudWatch + IAM",
-        "resource_label": "Container Registry, Logs & Permissions",
+        "service": "Amazon ECR",
+        "resource_label": "Private Docker Image Registry",
         "status": "PENDING",
-        "simple_purpose": "Stores your tested Docker container in AWS, collects run logs for debugging, and grants least-privilege access to your S3 bucket and SNS topic.",
-        "console_steps": [
-          "Pending Step 3 (SNS) completion."
-        ],
-        "exact_configuration": "Pending — Planned: ECR 'stock-market-automation', LogGroup '/ecs/stock-market-automation' (14d), scoped ECS Task Role"
+        "simple_purpose": "Private cloud repository inside AWS that stores your packaged Docker container images securely so cloud runners can pull them quickly.",
+        "analogy_example": "Like a private App Store or Play Store just for your AWS account: you upload your 'stock-market-automation:latest' container app once from your PC, and ECS Fargate downloads it in seconds every morning.",
+        "project_use_case": "Holds the Ubuntu + Playwright Chromium + Python 3.11 + boto3 Docker image we built from your Dockerfile so ECS Fargate runs identical code locally and in the cloud.",
+        "exact_configuration": "Pending Step 3 — Planned: Private ECR repository 'stock-market-automation' in ap-south-1 (image scan optional, immutable or mutable latest tag)",
+        "methods": {
+          "console": {
+            "when_to_use": "Gives exact copy-paste 'View push commands' tailored to your Account 218133495149.",
+            "steps": [
+              "Search 'ECR' -> Repositories -> Create repository -> Visibility: Private -> Name: stock-market-automation -> Create.",
+              "Click into repository -> click 'View push commands' -> follow the 4 Windows PowerShell commands (login, tag, push)."
+            ]
+          },
+          "cli": {
+            "when_to_use": "Standard CI/CD workflow for building and pushing containers.",
+            "steps": [
+              "Create repo & push local stock-market-automation:latest image:"
+            ],
+            "code": "aws ecr create-repository --repository-name stock-market-automation --region ap-south-1\naws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-south-1.amazonaws.com\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-south-1.amazonaws.com/stock-market-automation:latest\ndocker push 218133495149.dkr.ecr.ap-south-1.amazonaws.com/stock-market-automation:latest"
+          },
+          "sdk": {
+            "when_to_use": "Programmatic ECR repo provisioning via Python boto3 (docker push itself still runs via Docker CLI).",
+            "steps": [
+              "Create repository via boto3:"
+            ],
+            "code": "import boto3\necr = boto3.client(\"ecr\", region_name=\"ap-south-1\")\nresp = ecr.create_repository(repositoryName=\"stock-market-automation\")\nprint(resp[\"repository\"][\"repositoryUri\"])"
+          },
+          "cdk": {
+            "when_to_use": "Best of all: CDK DockerImageAsset builds and pushes your local Dockerfile straight to ECR automatically during cdk deploy.",
+            "steps": [
+              "AWS CDK ECR / DockerImageAsset pattern:"
+            ],
+            "code": "from aws_cdk import aws_ecr as ecr, aws_ecs as ecs\nrepo = ecr.Repository(self, \"AppRepo\", repository_name=\"stock-market-automation\")\n# Or ecs.ContainerImage.from_asset(\".\") builds & uploads Dockerfile automatically!"
+          }
+        }
       },
       {
         "step_no": 5,
-        "service": "ECS Fargate + EventBridge",
-        "resource_label": "Daily 9:00 AM IST Automated Runner",
+        "service": "Amazon CloudWatch Logs",
+        "resource_label": "Run Log Recorder & Retention",
         "status": "PENDING",
-        "simple_purpose": "Runs your packaged headless Chrome container cleanly every morning at 9:00 AM IST without needing your laptop turned on.",
-        "console_steps": [
-          "Pending Step 4 completion."
-        ],
-        "exact_configuration": "Pending — Planned: ECS Fargate (0.5 vCPU / 1 GB, AssignPublicIp=ENABLED) + EventBridge cron(30 3 * * ? *)"
+        "simple_purpose": "Centralized log storage where cloud containers stream every printed terminal line automatically, with auto-expiry retention to keep storage costs near zero.",
+        "analogy_example": "Like an airplane black-box flight recorder (or security CCTV DVR that keeps the last 14 days): even after the container turns off at 9:03 AM, you can search any RunID trace in your browser.",
+        "project_use_case": "Captures every timestamped line stamped with RunID (e.g. 'Scenario A complete: ok=9', '[ALERT:CROSSING_BELOW]', errors) printed by logger.py and main.py inside ECS Fargate, expiring old logs cleanly after 14 days.",
+        "exact_configuration": "Pending Step 4 — Planned: Log group '/ecs/stock-market-automation' in ap-south-1 | Retention=14 days",
+        "methods": {
+          "console": {
+            "when_to_use": "Simple UI screen to pre-create the log group and set a 14-day retention limit before ECS creates an infinite-retention default.",
+            "steps": [
+              "Search 'CloudWatch' -> Logs -> Log groups -> Create log group.",
+              "Name: /ecs/stock-market-automation | Retention setting: 2 weeks (14 days) -> Create."
+            ]
+          },
+          "cli": {
+            "when_to_use": "Creates log group + enforces 14-day auto-cleanup in two clean commands.",
+            "steps": [
+              "Run in AWS CLI:"
+            ],
+            "code": "aws logs create-log-group --log-group-name /ecs/stock-market-automation --region ap-south-1\naws logs put-retention-policy --log-group-name /ecs/stock-market-automation --retention-in-days 14 --region ap-south-1"
+          },
+          "sdk": {
+            "when_to_use": "Useful when Python setup scripts standardize retention policies across environments.",
+            "steps": [
+              "Equivalent Python boto3 code:"
+            ],
+            "code": "import boto3\nlogs = boto3.client(\"logs\", region_name=\"ap-south-1\")\nlogs.create_log_group(logGroupName=\"/ecs/stock-market-automation\")\nlogs.put_retention_policy(logGroupName=\"/ecs/stock-market-automation\", retentionInDays=14)"
+          },
+          "cdk": {
+            "when_to_use": "Ensures ECS tasks never leak infinite unexpiring logs.",
+            "steps": [
+              "AWS CDK LogGroup with 14-day retention:"
+            ],
+            "code": "from aws_cdk import RetentionDays, aws_logs as logs\nlog_group = logs.LogGroup(\n    self, \"RunLogs\",\n    log_group_name=\"/ecs/stock-market-automation\",\n    retention=logs.RetentionDays.TWO_WEEKS,\n)"
+          }
+        }
+      },
+      {
+        "step_no": 6,
+        "service": "AWS IAM Roles",
+        "resource_label": "Least-Privilege Container Keycards",
+        "status": "PENDING",
+        "simple_purpose": "Temporary digital permission badges attached to cloud tasks so your Python code works securely in AWS without storing any Access Keys or passwords inside Docker.",
+        "analogy_example": "Like hotel staff keycards: the housekeeping badge opens ONLY rooms on Floor 3 (not the safe or front desk). Even if a bug existed in code, it can access ONLY your one S3 bucket and ONE SNS topic.",
+        "project_use_case": "Provides two roles: (1) ECS Task Execution Role (lets AWS pull your image from ECR & send logs to CloudWatch) and (2) ECS Task Role (lets boto3 inside main.py read/write ONLY your S3 bucket and publish ONLY to your SNS topic).",
+        "exact_configuration": "Pending Step 5 — Planned: ecsTaskExecutionRole (ECR pull + CloudWatch logs) + StockAutomationTaskRole (scoped s3:Get/Put/List on bucket + sns:Publish on topic)",
+        "methods": {
+          "console": {
+            "when_to_use": "Great for inspecting AWS Managed Policies vs Inline least-privilege JSON permissions visually.",
+            "steps": [
+              "Search 'IAM' -> Roles -> Create role -> Trusted entity: AWS service -> Service: Elastic Container Service -> Use case: Elastic Container Service Task.",
+              "Create Task Role 'StockAutomationTaskRole' with inline policy scoped strictly to your S3 bucket ARN and SNS Topic ARN.",
+              "Ensure 'ecsTaskExecutionRole' exists with managed policy 'AmazonECSTaskExecutionRolePolicy'."
+            ]
+          },
+          "cli": {
+            "when_to_use": "Repeatable JSON trust + scoped permission policies.",
+            "steps": [
+              "Run via AWS CLI using trust/permission JSON files:"
+            ],
+            "code": "aws iam create-role --role-name StockAutomationTaskRole --assume-role-policy-document file://ecs-trust.json\naws iam put-role-policy --role-name StockAutomationTaskRole --policy-name StockAppScopedAccess --policy-document file://app-policy.json"
+          },
+          "sdk": {
+            "when_to_use": "Programmatic IAM creation in provisioning utilities.",
+            "steps": [
+              "Equivalent boto3 calls:"
+            ],
+            "code": "import boto3, json\niam = boto3.client(\"iam\")\niam.create_role(RoleName=\"StockAutomationTaskRole\", AssumeRolePolicyDocument=json.dumps(trust_doc))\niam.put_role_policy(RoleName=\"StockAutomationTaskRole\", PolicyName=\"ScopedS3Sns\", PolicyDocument=json.dumps(policy_doc))"
+          },
+          "cdk": {
+            "when_to_use": "Biggest advantage of CDK: calling bucket.grant_read_write(task_role) & topic.grant_publish(task_role) writes exact IAM policies in 2 lines!",
+            "steps": [
+              "AWS CDK automatic least-privilege grants:"
+            ],
+            "code": "# CDK writes the exact minimum IAM policy statements automatically:\nself.bucket.grant_read_write(task_def.task_role)\ntopic.grant_publish(task_def.task_role)"
+          }
+        }
+      },
+      {
+        "step_no": 7,
+        "service": "Amazon ECS Fargate",
+        "resource_label": "Serverless Container Task Runner",
+        "status": "PENDING",
+        "simple_purpose": "Runs Docker containers cleanly on demand without creating, patching, or paying for an always-on virtual server.",
+        "analogy_example": "Like hiring a cloud kitchen with all appliances ready for 2 minutes every morning: AWS boots a fresh container with Chrome, finishes your Scenario A -> C -> B run, shuts it down, and stops billing per second afterward.",
+        "project_use_case": "Executes your Chromium Playwright image (0.5 vCPU, 1 GB RAM, Public IP enabled for reaching rpachallenge.com without a $32/month NAT Gateway), injecting STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_S3_BUCKET, and AWS_SNS_TOPIC_ARN.",
+        "exact_configuration": "Pending Step 6 — Planned: Cluster 'stock-market-cluster' | Fargate Task Definition 'stock-market-task' (0.5 vCPU / 1 GB RAM) | AssignPublicIp=ENABLED",
+        "methods": {
+          "console": {
+            "when_to_use": "Clear form showing CPU/RAM sizing (~$0.05/month for 2 min/day!), logging driver, and environment variables.",
+            "steps": [
+              "Search 'ECS' -> Clusters -> Create cluster -> Name: stock-market-cluster (AWS Fargate serverless) -> Create.",
+              "Task definitions -> Create new task definition -> Family: stock-market-task -> Launch type: AWS Fargate -> 0.5 vCPU / 1 GB memory.",
+              "Assign Task Role = StockAutomationTaskRole & Execution Role = ecsTaskExecutionRole.",
+              "Container -> Image URI = your ECR image -> Environment vars (STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_REGION=ap-south-1, AWS_S3_BUCKET=..., AWS_SNS_TOPIC_ARN=...) -> Log group = /ecs/stock-market-automation.",
+              "Test 1 manual Run task inside default VPC subnet with Public IP = Turned ON!"
+            ]
+          },
+          "cli": {
+            "when_to_use": "Registers versioned task definitions & triggers manual test runs in one command.",
+            "steps": [
+              "Create cluster, register task definition JSON, and launch a manual verification task:"
+            ],
+            "code": "aws ecs create-cluster --cluster-name stock-market-cluster --region ap-south-1\naws ecs register-task-definition --cli-input-json file://task-def.json --region ap-south-1\naws ecs run-task --cluster stock-market-cluster --task-definition stock-market-task --launch-type FARGATE --network-configuration \"awsvpcConfiguration={subnets=[subnet-xxx],assignPublicIp=ENABLED}\" --region ap-south-1"
+          },
+          "sdk": {
+            "when_to_use": "Lets another Python service or Lambda trigger ECS tasks on demand.",
+            "steps": [
+              "Run task on demand via Python boto3:"
+            ],
+            "code": "import boto3\necs = boto3.client(\"ecs\", region_name=\"ap-south-1\")\necs.run_task(\n    cluster=\"stock-market-cluster\",\n    taskDefinition=\"stock-market-task\",\n    launchType=\"FARGATE\",\n    networkConfiguration={\"awsvpcConfiguration\": {\"subnets\": [\"subnet-xxx\"], \"assignPublicIp\": \"ENABLED\"}},\n)"
+          },
+          "cdk": {
+            "when_to_use": "Defines Cluster, FargateTaskDefinition, ContainerImage, LogDriver, and Env Vars cleanly in one class.",
+            "steps": [
+              "AWS CDK Fargate Task Definition:"
+            ],
+            "code": "task_def = ecs.FargateTaskDefinition(self, \"Task\", cpu=512, memory_limit_mib=1024)\ntask_def.add_container(\"Bot\", image=ecs.ContainerImage.from_ecr_repository(repo, \"latest\"),\n    environment={\"STAGE10_AWS_ENABLED\": \"true\", \"STAGE10_SNS_ENABLED\": \"true\", \"AWS_S3_BUCKET\": self.bucket.bucket_name},\n    logging=ecs.LogDrivers.aws_logs(stream_prefix=\"ecs\", log_group=log_group),\n)"
+          }
+        }
+      },
+      {
+        "step_no": 8,
+        "service": "Amazon EventBridge Scheduler",
+        "resource_label": "9:00 AM IST Daily Cloud Timer",
+        "status": "PENDING",
+        "simple_purpose": "Managed cloud cron scheduler that triggers AWS services on exact calendar schedules automatically — even while your PC is turned off.",
+        "analogy_example": "Like a reliable smartphone morning alarm connected directly to the cloud kitchen switch: at exactly 9:00 AM India time every day, it presses 'Start Fargate Task' automatically.",
+        "project_use_case": "Runs your Stock Market Automation ECS Fargate container daily at 9:00 AM IST (cron(30 3 * * ? *) UTC or 09:00 Asia/Kolkata timezone) so fresh Excel workbooks, alerts, and your CloudFront web link update before your workday begins.",
+        "exact_configuration": "Pending Step 7 — Planned: Schedule 'daily-9am-ist-stock-run' | Expression: cron(0 9 * * ? *) Timezone Asia/Kolkata (or cron(30 3 * * ? *) UTC) -> Target: ECS Fargate RunTask",
+        "methods": {
+          "console": {
+            "when_to_use": "Visual scheduler even supports picking Timezone = Asia/Kolkata directly so you write 9:00 AM without converting UTC in your head!",
+            "steps": [
+              "Search 'EventBridge' -> Scheduler -> Schedules -> Create schedule.",
+              "Name: daily-9am-ist-stock-run | Occurrence: Recurring schedule -> Cron-based: 0 9 * * ? * | Timezone: Asia/Kolkata (IST).",
+              "Flexible time window: Off (or 5 min) -> Next -> Target: Amazon ECS -> RunTask.",
+              "Select Cluster = stock-market-cluster, Task definition = stock-market-task, Launch type = FARGATE, Subnet + Public IP = ENABLED -> Create schedule."
+            ]
+          },
+          "cli": {
+            "when_to_use": "Scripted schedule setup via AWS EventBridge Scheduler CLI.",
+            "steps": [
+              "Create daily 9:00 AM Asia/Kolkata schedule targeting ECS:"
+            ],
+            "code": "aws scheduler create-schedule `\n  --name daily-9am-ist-stock-run `\n  --schedule-expression \"cron(0 9 * * ? *)\" `\n  --schedule-expression-timezone \"Asia/Kolkata\" `\n  --flexible-time-window '{\"Mode\":\"OFF\"}' `\n  --target file://ecs-target.json `\n  --region ap-south-1"
+          },
+          "sdk": {
+            "when_to_use": "Dynamic schedule management from a Python backend or admin tool.",
+            "steps": [
+              "Equivalent Python boto3 Scheduler call:"
+            ],
+            "code": "import boto3\nsch = boto3.client(\"scheduler\", region_name=\"ap-south-1\")\nsch.create_schedule(\n    Name=\"daily-9am-ist-stock-run\",\n    ScheduleExpression=\"cron(0 9 * * ? *)\",\n    ScheduleExpressionTimezone=\"Asia/Kolkata\",\n    FlexibleTimeWindow={\"Mode\": \"OFF\"},\n    Target={\"Arn\": cluster_arn, \"RoleArn\": scheduler_role_arn, \"EcsParameters\": {\"TaskDefinitionArn\": task_def_arn, \"LaunchType\": \"FARGATE\"}},\n)"
+          },
+          "cdk": {
+            "when_to_use": "Zero manual wiring: CDK creates the Schedule, target ECS task, AND Scheduler execution IAM role together cleanly.",
+            "steps": [
+              "AWS CDK scheduled Fargate pattern:"
+            ],
+            "code": "from aws_cdk import aws_events as events, aws_events_targets as targets\nrule = events.Rule(self, \"Morning9amIST\", schedule=events.Schedule.cron(minute=\"30\", hour=\"3\"))\nrule.add_target(targets.EcsTask(cluster=cluster, task_definition=task_def, assign_public_ip=True))"
+          }
+        }
       }
     ]
   }
