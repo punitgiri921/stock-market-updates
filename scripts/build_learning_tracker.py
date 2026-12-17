@@ -18,7 +18,7 @@ def _esc(value: Any) -> str:
 
 def _badge_class(status: str) -> str:
     norm = status.upper()
-    if norm in {"DONE", "CONFIRMED", "CURRENT", "ANSWERED", "CORRECT"}:
+    if norm in {"DONE", "CONFIRMED", "CURRENT", "ANSWERED", "CORRECT", "PROVISIONED"}:
         return "badge-done"
     if norm in {"NEXT", "IN_PROGRESS", "PARTIALLY_CORRECT"}:
         return "badge-progress"
@@ -214,6 +214,46 @@ def _render_discovery_and_log(state: dict[str, Any]) -> tuple[str, str, str, str
     return simple_summary, controls_rows, options_rows, changelog_rows
 
 
+def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
+    if not aws_data:
+        return "<div class='card'><p class='muted'>Stage 10 AWS Console provisioning has not started yet.</p></div>"
+
+    overview = _esc(aws_data.get("simple_overview", ""))
+    meta_rows = "".join(
+        f"<tr><td><strong>{_esc(k)}</strong></td><td><code>{_esc(v)}</code></td></tr>"
+        for k, v in aws_data.get("environment_summary", {}).items()
+    )
+    step_rows: list[str] = []
+    for st in aws_data.get("steps", []):
+        clicks = "".join(f"<li>{_esc(c)}</li>" for c in st.get("console_steps", []))
+        clicks_html = f"<ul>{clicks}</ul>" if clicks else ""
+        step_rows.append(
+            f"""
+            <div class="card">
+                <div class="card-head">
+                    <h3>Step {_esc(st['step_no'])}: {_esc(st['service'])} — {_esc(st['resource_label'])}</h3>
+                    <span class="badge {_badge_class(st['status'])}">{_esc(st['status'])}</span>
+                </div>
+                <p class="plain-lead">{_esc(st['simple_purpose'])}</p>
+                {clicks_html}
+                {_tech_box(st['exact_configuration'], "Provisioned Configuration & Console Values")}
+            </div>
+            """
+        )
+
+    return f"""
+        <div class="card">
+            <h3>Stage 10: Manual AWS Console Provisioning &amp; Configuration Log</h3>
+            <p class="plain-lead">{overview}</p>
+            <table>
+                <thead><tr><th>Environment Setting</th><th>Target Value</th></tr></thead>
+                <tbody>{meta_rows}</tbody>
+            </table>
+        </div>
+        {"".join(step_rows)}
+    """
+
+
 def render_html(state: dict[str, Any]) -> str:
     """Render complete self-contained HTML learning tracker from state dict."""
     stages = state.get("stages", [])
@@ -373,6 +413,7 @@ def render_html(state: dict[str, Any]) -> str:
             <button class="tab-btn" onclick="switchTab('tab-tq', event)">🎯 Check-In Questions</button>
             <button class="tab-btn" onclick="switchTab('tab-fail', event)">⚠️ What Could Go Wrong</button>
             <button class="tab-btn" onclick="switchTab('tab-discovery', event)">🔍 What We Found &amp; Log</button>
+            <button class="tab-btn" onclick="switchTab('tab-aws', event)">☁️ AWS Provisioning Log</button>
         </div>
 
         <section id="tab-arch" class="tab-pane active">
@@ -452,6 +493,10 @@ flowchart LR
                     <tbody>{changelog_rows}</tbody>
                 </table>
             </div>
+        </section>
+
+        <section id="tab-aws" class="tab-pane">
+            {_render_aws_provisioning(state.get('aws_provisioning', {}))}
         </section>
     </main>
 

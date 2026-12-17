@@ -619,6 +619,84 @@
       "event": "Stage 10 Local Build: S3 Sync, SNS Alerts, Option A Dashboard & Dockerfile",
       "simple_detail": "Built the cloud add-ons safely on your PC first: automatic morning cloud run support (9:00 AM IST), AWS email alerts for $70 drops, Option A web report generator, and Docker packaging — ready to test inside Docker before deploying to AWS.",
       "technical_detail": "Added aws_stage10.py, dashboard_builder.py, SnsNotifier in notification.py, AwsConfig in config_loader.py, CloudSyncError in exceptions.py, Dockerfile, deploy/aws/README.md, and tests/test_stage10_cloud.py."
+    },
+    {
+      "date": "2026-12-17",
+      "event": "Added Stage 10 Manual AWS Console Provisioning Guide Tab",
+      "simple_detail": "Added a dedicated AWS Provisioning Log section in this HTML tracker to record every cloud resource you create manually in AWS Console step by step, starting with your Amazon S3 bucket.",
+      "technical_detail": "Added aws_provisioning state schema and _render_aws_provisioning() tab (#tab-aws) in scripts/build_learning_tracker.py."
     }
-  ]
+  ],
+  "aws_provisioning": {
+    "simple_overview": "We create your cloud setup manually inside the AWS Management Console one piece at a time so you see every setting yourself. Once created, each resource's exact name, region, ARN/URL, and security settings are recorded permanently below.",
+    "environment_summary": {
+      "AWS Account ID": "218133495149 (IAM user: punitgiri921)",
+      "Primary Region": "ap-south-1 (Asia Pacific Mumbai)",
+      "Daily Schedule": "9:00 AM IST daily -> cron(30 3 * * ? *)",
+      "Option A Web Link": "Private S3 bucket + CloudFront HTTPS (default root: index.html)",
+      "Alert Channel": "Amazon SNS Email Subscription ($70.00 crossing & recovery)"
+    },
+    "steps": [
+      {
+        "step_no": 1,
+        "service": "Amazon S3",
+        "resource_label": "Private Storage Bucket",
+        "status": "NEXT",
+        "simple_purpose": "Your cloud filing cabinet: holds your Target Price Excel file (input/), permanent run history Excel workbook (output/), failure screenshots, logs, and the index.html dashboard webpage.",
+        "console_steps": [
+          "Open AWS Console -> search 'S3' -> click 'Create bucket'.",
+          "AWS Region: Asia Pacific (Mumbai) ap-south-1 | Bucket type: General purpose.",
+          "Bucket name: stock-market-automation-218133495149-ap-south-1 | Object Ownership: ACLs disabled (recommended).",
+          "Keep 'Block all public access' CHECKED (ON) — CloudFront will access it securely later without exposing Excel/logs publicly.",
+          "Bucket Versioning: Enable | Encryption: SSE-S3 (Amazon S3 managed keys) + Bucket Key Enable | Object Lock: Disable.",
+          "After creating the bucket, click 'Create folder' named 'input', open 'input/', and upload config/expected_prices.xlsx."
+        ],
+        "exact_configuration": "Target Bucket: stock-market-automation-218133495149-ap-south-1 | Region: ap-south-1 | BlockAllPublicAccess=ON | Versioning=Enabled | Encryption=SSE-S3 | Initial Key=input/expected_prices.xlsx"
+      },
+      {
+        "step_no": 2,
+        "service": "Amazon CloudFront",
+        "resource_label": "HTTPS Live Web Link (Option A)",
+        "status": "PENDING",
+        "simple_purpose": "Creates a clean public HTTPS web link (https://...cloudfront.net) that reads only your dashboard page and workbook download safely from your private S3 bucket.",
+        "console_steps": [
+          "Wait for Step 1 (S3 Bucket) completion first; detailed Console steps will unlock next."
+        ],
+        "exact_configuration": "Pending Step 1 — Planned: Origin=S3 OAC | Viewer Protocol=Redirect HTTP to HTTPS | DefaultRootObject=index.html | AllowedPath=/ + /downloads/*"
+      },
+      {
+        "step_no": 3,
+        "service": "Amazon SNS",
+        "resource_label": "Email Threshold Alert Topic",
+        "status": "PENDING",
+        "simple_purpose": "Sends an email to your inbox whenever Scenario B detects a crossing strictly below $70.00 (or a recovery back above $70.00).",
+        "console_steps": [
+          "Pending Step 2 (CloudFront) completion."
+        ],
+        "exact_configuration": "Pending Step 2 — Planned: Standard Topic 'stock-market-alerts' in ap-south-1 + Email subscription confirmation"
+      },
+      {
+        "step_no": 4,
+        "service": "Amazon ECR + CloudWatch + IAM",
+        "resource_label": "Container Registry, Logs & Permissions",
+        "status": "PENDING",
+        "simple_purpose": "Stores your tested Docker container in AWS, collects run logs for debugging, and grants least-privilege access to your S3 bucket and SNS topic.",
+        "console_steps": [
+          "Pending Step 3 (SNS) completion."
+        ],
+        "exact_configuration": "Pending — Planned: ECR 'stock-market-automation', LogGroup '/ecs/stock-market-automation' (14d), scoped ECS Task Role"
+      },
+      {
+        "step_no": 5,
+        "service": "ECS Fargate + EventBridge",
+        "resource_label": "Daily 9:00 AM IST Automated Runner",
+        "status": "PENDING",
+        "simple_purpose": "Runs your packaged headless Chrome container cleanly every morning at 9:00 AM IST without needing your laptop turned on.",
+        "console_steps": [
+          "Pending Step 4 completion."
+        ],
+        "exact_configuration": "Pending — Planned: ECS Fargate (0.5 vCPU / 1 GB, AssignPublicIp=ENABLED) + EventBridge cron(30 3 * * ? *)"
+      }
+    ]
+  }
 }
