@@ -671,6 +671,12 @@
       "event": "Step 5 Provisioned (CloudWatch Logs) & Redesigned HTML to Option A Layout",
       "simple_detail": "Verified your '/ecs/stock-market-automation' CloudWatch Log Group in Sydney (5-day retention + deletion protection active), redesigned all AWS steps into clean numbered Option A cards with separate Click Pills, Values, Code Boxes, and Before/After Pipe Cards, and unlocked Step 6 (IAM Roles).",
       "technical_detail": "Verified logGroup '/ecs/stock-market-automation' (retentionInDays=5, deletionProtectionEnabled=True); added _render_aws_steps() and _render_command_breakdown() in build_learning_tracker.py; marked Step 5 PROVISIONED and Step 6 IAM Roles NEXT."
+    },
+    {
+      "date": "2026-12-19",
+      "event": "Step 6 Provisioned (IAM Execution Role & Least-Privilege Task Role Verified)",
+      "simple_detail": "Verified both container security badges in AWS IAM: ecsTaskExecutionRole (image pull + log streaming) and StockAutomationTaskRole (restricted strictly to your S3 bucket and SNS alert topic), and prepared exact Sydney network settings for Step 7 ECS Fargate.",
+      "technical_detail": "Verified ecsTaskExecutionRole (AmazonECSTaskExecutionRolePolicy) + StockAutomationTaskRole (inline StockAppScopedS3AndSns); inspected ap-southeast-2 default VPC vpc-0f8ace16c9f734b0b + sg-00c847193c4ba02d8; marked Step 6 PROVISIONED and Step 7 ECS Fargate NEXT."
     }
   ],
   "aws_provisioning": {
@@ -683,7 +689,9 @@
       "Daily Schedule": "9:00 AM IST daily -> cron(0 9 * * ? *) Asia/Kolkata (cron(30 3 * * ? *) UTC)",
       "Alert Channel (Step 3)": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts (Email Confirmed | PROVISIONED)",
       "ECR Repository (Step 4)": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (PROVISIONED)",
-      "CloudWatch Log Group (Step 5)": "/ecs/stock-market-automation (Retention: 5 days | Deletion Protection: Enabled | PROVISIONED)"
+      "CloudWatch Log Group (Step 5)": "/ecs/stock-market-automation (Retention: 5 days | Deletion Protection: Enabled | PROVISIONED)",
+      "IAM Roles (Step 6)": "ecsTaskExecutionRole + StockAutomationTaskRole (PROVISIONED)",
+      "Sydney VPC & Security Group": "vpc-0f8ace16c9f734b0b (default) | subnets ap-southeast-2a/2b/2c | sg-00c847193c4ba02d8"
     },
     "steps": [
       {
@@ -1108,11 +1116,16 @@
         "step_no": 6,
         "service": "AWS IAM Roles",
         "resource_label": "Least-Privilege Container Keycards",
-        "status": "NEXT",
+        "status": "PROVISIONED",
         "simple_purpose": "Temporary digital permission badges attached to cloud tasks so your Python code works securely in AWS without storing any Access Keys or passwords inside Docker.",
         "real_world_example": "In enterprise AWS architectures, a billing microservice is assigned an IAM Role that allows reading invoices from one specific S3 bucket only (denying access to HR databases or user accounts) using short-lived credentials rotated automatically by AWS.",
         "project_use_case": "Provides two global IAM roles: (1) ecsTaskExecutionRole (lets ECS pull your ECR image & write logs to CloudWatch) and (2) StockAutomationTaskRole (lets Python boto3 read/write ONLY your S3 bucket and publish ONLY to your SNS topic).",
-        "exact_configuration": "NEXT STEP — Create 'ecsTaskExecutionRole' (AmazonECSTaskExecutionRolePolicy) + 'StockAutomationTaskRole' (inline JSON scoped to your S3 bucket & SNS topic)",
+        "exact_configuration": "PROVISIONED: ecsTaskExecutionRole (AmazonECSTaskExecutionRolePolicy) + StockAutomationTaskRole (inline StockAppScopedS3AndSns) | Trust: ecs-tasks.amazonaws.com",
+        "provisioning_notes": [
+          "Role 1 verified: ecsTaskExecutionRole (Trusted entity: ecs-tasks.amazonaws.com | Managed Policy: AmazonECSTaskExecutionRolePolicy).",
+          "Role 2 verified: StockAutomationTaskRole (Trusted entity: ecs-tasks.amazonaws.com | Inline Policy: StockAppScopedS3AndSns).",
+          "Inline JSON statements verified: s3:ListBucket (bucket ARN), s3:GetObject + s3:PutObject (bucket/*), sns:Publish (arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts)."
+        ],
         "methods": {
           "console": {
             "when_to_use": "Note IAM is global (no Sydney selector needed) — great for inspecting AWS Managed Policies vs your custom least-privilege JSON permissions.",
@@ -1179,29 +1192,30 @@
         "step_no": 7,
         "service": "Amazon ECS Fargate",
         "resource_label": "Serverless Container Task Runner",
-        "status": "PENDING",
+        "status": "NEXT",
         "simple_purpose": "Runs Docker containers cleanly on demand without creating, patching, or paying for an always-on virtual server.",
         "real_world_example": "Media and finance companies run scheduled jobs such as generating nightly PDF statements or running browser UI checks on ECS Fargate: the container boots, runs for 2 minutes, exits cleanly, and bills only for those 120 seconds.",
         "project_use_case": "Executes your Chromium Playwright image (0.5 vCPU, 1 GB RAM, Public IP enabled for reaching rpachallenge.com without a $32/month NAT Gateway), injecting STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_S3_BUCKET, and AWS_SNS_TOPIC_ARN.",
-        "exact_configuration": "Pending Step 6 — Planned: Cluster 'stock-market-cluster' | Fargate Task Definition 'stock-market-task' (0.5 vCPU / 1 GB RAM) | AssignPublicIp=ENABLED",
+        "exact_configuration": "NEXT STEP — Region: ap-southeast-2 | Cluster 'stock-market-cluster' | Task Definition 'stock-market-task' (0.5 vCPU / 1 GB RAM) | Run 1 manual test task (vpc-0f8ace16c9f734b0b, Public IP = ON)",
         "methods": {
           "console": {
             "when_to_use": "Clear form showing CPU/RAM sizing (~$0.05/month for 2 min/day!), logging driver, and environment variables.",
             "steps": [
               {
-                "action": "Open Amazon ECS in Sydney and create your serverless Fargate cluster.",
-                "clicks": ["Search ECS", "Region: ap-southeast-2", "Clusters", "Create cluster", "Create"],
+                "action": "Switch the Console region bar to Sydney, open Amazon ECS, and create your serverless Fargate cluster.",
+                "clicks": ["Region: Asia Pacific (Sydney) ap-southeast-2", "Search ECS", "Clusters", "Create cluster", "Create"],
                 "values": [
                   {"label": "Cluster name", "value": "stock-market-cluster"},
                   {"label": "Infrastructure", "value": "AWS Fargate (serverless)"}
                 ]
               },
               {
-                "action": "Start a new Fargate Task Definition sized cleanly for headless Chromium.",
-                "clicks": ["Task definitions", "Create new task definition"],
+                "action": "Open Task definitions and start creating a new Fargate Task Definition.",
+                "clicks": ["Task definitions", "Create new task definition", "Create new task definition (NOT JSON)"],
                 "values": [
                   {"label": "Task definition family", "value": "stock-market-task"},
                   {"label": "Launch type", "value": "AWS Fargate"},
+                  {"label": "OS / Architecture", "value": "Linux/X86_64"},
                   {"label": "CPU / Memory", "value": "0.5 vCPU / 1 GB"}
                 ]
               },
@@ -1213,25 +1227,42 @@
                 ]
               },
               {
-                "action": "Configure the container image from ECR, CloudWatch logging, and runtime environment variables.",
+                "action": "Under Container - 1, enter your container name and ECR Image URI (keep Essential = Yes, no Port mappings needed since this is a scheduled batch job).",
                 "values": [
-                  {"label": "Image URI", "value": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"},
+                  {"label": "Name", "value": "stock-market-bot"},
+                  {"label": "Image URI", "value": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"}
+                ],
+                "note": "Leave Docker configuration Entry point / Command blank — your Dockerfile already runs: python -m stock_market_automation.main --scenario all --headless --aws-sync --sns-alerts."
+              },
+              {
+                "action": "Under Container -> Environment variables, add these 5 variables exactly as shown.",
+                "values": [
                   {"label": "STAGE10_AWS_ENABLED", "value": "true"},
                   {"label": "STAGE10_SNS_ENABLED", "value": "true"},
                   {"label": "AWS_REGION", "value": "ap-southeast-2"},
                   {"label": "AWS_S3_BUCKET", "value": "stock-market-automation-218133495149-ap-south"},
-                  {"label": "AWS_SNS_TOPIC_ARN", "value": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts"},
-                  {"label": "Log group", "value": "/ecs/stock-market-automation"}
+                  {"label": "AWS_SNS_TOPIC_ARN", "value": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts"}
                 ]
               },
               {
-                "action": "Run one manual verification task with Public IP turned ON so the container can reach rpachallenge.com.",
-                "clicks": ["Cluster", "Tasks tab", "Run new task", "Create"],
+                "action": "Under Logging, check 'Use log collection' (Amazon CloudWatch) and point it to your Step 5 Log Group, then click Create.",
+                "clicks": ["Logging: Amazon CloudWatch", "Create"],
                 "values": [
-                  {"label": "Launch type", "value": "Fargate"},
+                  {"label": "awslogs-group", "value": "/ecs/stock-market-automation"},
+                  {"label": "awslogs-region", "value": "ap-southeast-2"},
+                  {"label": "awslogs-stream-prefix", "value": "ecs"}
+                ]
+              },
+              {
+                "action": "Launch one manual test task inside your default Sydney VPC with Public IP turned ON to run live end-to-end and populate S3 + CloudFront!",
+                "clicks": ["Clusters", "stock-market-cluster", "Tasks tab", "Run new task", "Deployment configuration: Family = stock-market-task", "Networking", "Create"],
+                "values": [
+                  {"label": "Compute option", "value": "Launch type -> FARGATE"},
+                  {"label": "VPC", "value": "vpc-0f8ace16c9f734b0b (default)"},
+                  {"label": "Security group", "value": "sg-00c847193c4ba02d8 (default)"},
                   {"label": "Public IP", "value": "Turned ON"}
                 ],
-                "note": "Avoids needing a $32/month NAT Gateway while reaching rpachallenge.com directly."
+                "note": "Running this 1 manual test sends real Scenario B email alerts (< $70) to your confirmed SNS subscription and uploads index.html + downloads/stock_market_results.xlsx so https://d3djbpe280xavm.cloudfront.net goes live!"
               }
             ]
           },
