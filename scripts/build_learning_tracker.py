@@ -423,29 +423,40 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
                 f"</div>"
             )
 
+        is_active = str(st.get("status", "")).upper() in {"IN_PROGRESS", "NEXT"}
+        open_attr = " open" if is_active else ""
+
         step_rows.append(
             f"""
-            <div class="card">
-                <div class="card-head">
-                    <h3>Step {_esc(step_no)}: {_esc(st['service'])} — {_esc(st['resource_label'])}</h3>
+            <details class="card aws-step-card"{open_attr} ontoggle="syncAwsToggleAllLabel()">
+                <summary class="aws-step-summary">
+                    <span class="aws-step-left">
+                        <span class="aws-step-chevron">▸</span>
+                        <span class="aws-step-title">Step {_esc(step_no)}: {_esc(st['service'])} — {_esc(st['resource_label'])}</span>
+                    </span>
                     <span class="badge {_badge_class(st['status'])}">{_esc(st['status'])}</span>
+                </summary>
+                <div class="aws-step-body">
+                    <div class="simple-callout">
+                        <span class="tier-label-simple">🎯 Resource Purpose (Plain English)</span>
+                        <p>{_esc(st['simple_purpose'])}</p>
+                    </div>
+                    {context_grid}
+                    {method_block}
+                    {toggles_html}
+                    {notes_html}
+                    {_tech_box(st['exact_configuration'], "Configuration & Status Record")}
                 </div>
-                <div class="simple-callout">
-                    <span class="tier-label-simple">🎯 Resource Purpose (Plain English)</span>
-                    <p>{_esc(st['simple_purpose'])}</p>
-                </div>
-                {context_grid}
-                {method_block}
-                {toggles_html}
-                {notes_html}
-                {_tech_box(st['exact_configuration'], "Configuration & Status Record")}
-            </div>
+            </details>
             """
         )
 
     return f"""
         <div class="card">
-            <h3>Stage 10: AWS Provisioning Guide &amp; Configuration Log (Console, CLI, SDK &amp; CDK)</h3>
+            <div class="card-head">
+                <h3>Stage 10: AWS Provisioning Guide &amp; Configuration Log (Console, CLI, SDK &amp; CDK)</h3>
+                <button type="button" id="aws-toggle-all-btn" class="btn-outline" style="margin-top:0;" onclick="toggleAllAwsSteps()">⊞ Expand All Steps</button>
+            </div>
             <p class="plain-lead">{overview}</p>
             <table>
                 <thead><tr><th>Environment Setting</th><th>Target Value</th></tr></thead>
@@ -604,6 +615,16 @@ def render_html(state: dict[str, Any]) -> str:
         .aws-toggle-body {{ padding: 0.85rem 1rem 0.5rem; border-top: 1px solid var(--border-color); }}
         .aws-toggle-table {{ margin-bottom: 0.4rem; }}
         .aws-toggle-table td {{ font-size: 0.84rem; }}
+        .aws-step-card {{ padding: 0; overflow: hidden; }}
+        .aws-step-card[open] {{ border-color: rgba(56, 189, 248, 0.38); }}
+        .aws-step-summary {{ list-style: none; cursor: pointer; padding: 1.05rem 1.4rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }}
+        .aws-step-summary::-webkit-details-marker {{ display: none; }}
+        .aws-step-summary:hover {{ background: rgba(24, 34, 54, 0.45); }}
+        .aws-step-left {{ display: flex; align-items: center; gap: 0.6rem; min-width: 0; }}
+        .aws-step-chevron {{ color: var(--primary); font-size: 0.95rem; font-weight: 800; transition: transform 0.15s ease; display: inline-block; flex-shrink: 0; }}
+        .aws-step-card[open] .aws-step-chevron {{ transform: rotate(90deg); }}
+        .aws-step-title {{ font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }}
+        .aws-step-body {{ padding: 0.95rem 1.4rem 1.25rem; border-top: 1px solid var(--border-color); }}
     </style>
 </head>
 <body>
@@ -792,6 +813,21 @@ flowchart LR
             const target = document.getElementById('aws-s' + stepNo + '-' + methodKey);
             if (target) target.classList.add('active');
         }}
+        function syncAwsToggleAllLabel() {{
+            const btn = document.getElementById('aws-toggle-all-btn');
+            if (!btn) return;
+            const cards = Array.from(document.querySelectorAll('#tab-aws details.aws-step-card'));
+            const allOpen = cards.length > 0 && cards.every(d => d.open);
+            btn.textContent = allOpen ? '⊟ Collapse All Steps' : '⊞ Expand All Steps';
+        }}
+        function toggleAllAwsSteps() {{
+            const cards = Array.from(document.querySelectorAll('#tab-aws details.aws-step-card'));
+            const allOpen = cards.length > 0 && cards.every(d => d.open);
+            const shouldOpen = !allOpen;
+            cards.forEach(d => {{ d.open = shouldOpen; }});
+            syncAwsToggleAllLabel();
+        }}
+        document.addEventListener('DOMContentLoaded', syncAwsToggleAllLabel);
     </script>
 </body>
 </html>

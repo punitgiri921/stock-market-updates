@@ -51,5 +51,7 @@ def test_build_trackers_creates_both_html_files(tmp_path: Path):
     assert "ui-pill" in content
     assert "cmd-part-card" in content
     assert "aws-toggle" in content
+    assert "aws-step-card" in content
+    assert "aws-toggle-all-btn" in content
     assert "STAGE10_AWS_ENABLED" in content
     assert render_html(json.loads(state_path.read_text(encoding="utf-8"))) == content
