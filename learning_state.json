@@ -456,6 +456,16 @@
       "evaluation": "Correct — Website timeouts are often temporary internet or server hiccups that clear up on a retry, whereas an open Excel file requires a person to close it manually.",
       "simple_deep_dive": "A website timeout is often a temporary internet hiccup that works a few seconds later. An open Excel file won't close itself on a retry—a human has to close Excel first, so stopping with a clear message is much faster and safer.",
       "technical_deep_dive": "run_scenarios() retries transient NavigationError/SelectorError up to max_retries, while immediately returning exit code 4 on ExcelIOError."
+    },
+    {
+      "id": "TQ-10",
+      "stage": 10,
+      "status": "ANSWERED",
+      "simple_question": "In Step 4 (Amazon ECR), what do the 3 PowerShell commands do — especially what happens BEFORE the pipe (|) vs AFTER the pipe (|)?",
+      "technical_context": "aws ecr get-login-password | docker login --username AWS --password-stdin ..., docker tag ..., and docker push ...",
+      "evaluation": "Explained Together — Learned how the pipe (|) securely passes a temporary 12-hour AWS token from AWS CLI to Docker login, why docker tag attaches the AWS address label, and how docker push uploads the image layers.",
+      "simple_deep_dive": "Command 1 has two parts joined by '|' (called a pipe, which feeds the output of the left command straight into the right command): (a) Before '|': 'aws ecr get-login-password' asks AWS for a secret temporary 12-hour login password for Sydney; (b) After '|': 'docker login --username AWS --password-stdin ...' logs your local Docker into your private AWS warehouse using username 'AWS' and reading that temporary password quietly from standard input instead of printing it on screen. Command 2 ('docker tag') sticks the full AWS warehouse address label onto your existing local image without copying the 989 MB file. Command 3 ('docker push') uploads the labeled container image pieces up into AWS ECR. Seeing 3 rows in ECR (Image Index tagged 'latest', the container image, and tiny 0.00 MB metadata) is normal Docker Buildx output.",
+      "technical_deep_dive": "aws ecr get-login-password emits an ECR GetAuthorizationToken token on stdout; PowerShell pipe streams stdout to docker login's stdin (--password-stdin avoids shell history exposure & CVE-style argv leaks). docker tag adds an OCI reference alias pointing to image ID; docker push uploads manifest/OCI Image Index (sha256:558a0c92...) plus compressed filesystem blobs and provenance attestation."
     }
   ],
   "failure_scenarios": [
@@ -649,6 +659,12 @@
       "event": "Step 3 Provisioned (Amazon SNS Topic & Confirmed Email Alerts)",
       "simple_detail": "Created the 'stock-market-alerts' alert topic in Sydney (ap-southeast-2) and confirmed your email subscription so Stock Market Automation can email you immediately whenever a company crosses strictly below $70.00 (or recovers above $70.00).",
       "technical_detail": "Marked Step 3 Amazon SNS (arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts, Protocol=EMAIL, Status=Confirmed) PROVISIONED and set Step 4 Amazon ECR as NEXT."
+    },
+    {
+      "date": "2026-12-18",
+      "event": "Step 4 Provisioned (Amazon ECR Image Pushed) & Documented Pipe Commands (TQ-10)",
+      "simple_detail": "Created your private Amazon ECR repository in Sydney, uploaded your 989.82 MB Docker image tagged 'latest', and added the exact PowerShell push steps plus a plain-English before-pipe/after-pipe explanation directly in the HTML guide.",
+      "technical_detail": "Verified 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (digest sha256:558a0c92...); updated Step 4 Console steps + TQ-10; marked Step 5 CloudWatch Logs as NEXT."
     }
   ],
   "aws_provisioning": {
@@ -659,7 +675,8 @@
       "S3 Bucket (Step 1)": "stock-market-automation-218133495149-ap-south (PROVISIONED)",
       "CloudFront URL (Step 2)": "https://d3djbpe280xavm.cloudfront.net (E1RMCA7Z90ITI0 | Free $0/mo | PROVISIONED)",
       "Daily Schedule": "9:00 AM IST daily -> cron(0 9 * * ? *) Asia/Kolkata (cron(30 3 * * ? *) UTC)",
-      "Alert Channel (Step 3)": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts (Email Confirmed | PROVISIONED)"
+      "Alert Channel (Step 3)": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts (Email Confirmed | PROVISIONED)",
+      "ECR Repository (Step 4)": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (PROVISIONED)"
     },
     "steps": [
       {
@@ -820,22 +837,31 @@
         "step_no": 4,
         "service": "Amazon ECR",
         "resource_label": "Private Docker Image Registry",
-        "status": "NEXT",
+        "status": "PROVISIONED",
         "simple_purpose": "Private cloud repository inside AWS that stores your packaged Docker container images securely so cloud runners can pull them quickly.",
         "real_world_example": "Software teams at SaaS companies build Docker images inside GitHub Actions and push them to private Amazon ECR repositories (`:latest`, `:v1.4`) so production servers download exact, tested environments rather than installing packages on live servers.",
         "project_use_case": "Holds the Ubuntu + Playwright Chromium + Python 3.11 + boto3 Docker image we built from your Dockerfile so ECS Fargate runs identical code locally and in the cloud.",
-        "exact_configuration": "NEXT STEP — Ensure Console Region = Asia Pacific (Sydney) ap-southeast-2 | Create Private ECR repo 'stock-market-automation' -> push Docker image",
+        "exact_configuration": "PROVISIONED: 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest | Region: ap-southeast-2 | Image Index: 989.82 MB (sha256:558a0c92...)",
+        "provisioning_notes": [
+          "Repository created: stock-market-automation (Private) in Asia Pacific (Sydney) ap-southeast-2.",
+          "Image URI verified in ECR: 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest.",
+          "Uploaded via PowerShell: 'Login Succeeded' + 12 layers pushed -> latest Image Index (989.82 MB, digest sha256:558a0c92...).",
+          "Note on Console UI showing 3 rows: Seeing 1 'Image Index' tagged latest + underlying Linux/amd64 container image + 0.00 MB Buildx provenance metadata is completely normal."
+        ],
         "methods": {
           "console": {
-            "when_to_use": "Gives exact copy-paste repository URI tailored to your Account 218133495149 in ap-southeast-2.",
+            "when_to_use": "Step-by-step AWS Console creation + the exact PowerShell login/tag/push commands explained line by line.",
             "steps": [
               "1. IMPORTANT REGION CHECK: In AWS Console top-right bar, select 'Asia Pacific (Sydney) ap-southeast-2'.",
               "2. Search 'ECR' -> open Elastic Container Registry -> under 'Private registry', click 'Repositories' -> click 'Create repository'.",
-              "3. Visibility settings: keep 'Private' | Repository name: enter 'stock-market-automation'.",
-              "4. Leave Image tag mutability = Mutable, Scan on push = optional/default, Encryption = AES-256 -> click 'Create'.",
-              "5. Click your new 'stock-market-automation' repository, copy its URI (218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation).",
-              "6. Make sure Docker Desktop is open on your PC, then run the 3 Windows PowerShell push commands (login with AWS CLI, tag local image, docker push) from your project root."
-            ]
+              "3. Visibility settings: keep 'Private' | Repository name: enter 'stock-market-automation' -> click 'Create'.",
+              "4. Copy your repository URI (218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation). Make sure Docker Desktop is running on your PC.",
+              "5. STATEMENT 1 (Log Docker into AWS ECR): Uses a pipe '|' to join two commands safely. BEFORE THE PIPE ('aws ecr get-login-password --region ap-southeast-2') asks AWS for a temporary 12-hour password using your IAM credentials. THE PIPE ('|') hands that password directly into the next command without showing it on screen. AFTER THE PIPE ('docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com') signs local Docker into your private Sydney ECR warehouse using username 'AWS' and reading that temporary password from standard input. Result: 'Login Succeeded'.",
+              "6. STATEMENT 2 (Label your local image with the cloud address): 'docker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest' attaches your AWS repository URL as a shipping-address label onto your local container image (it does not duplicate the 989 MB file).",
+              "7. STATEMENT 3 (Upload the image to AWS): 'docker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest' uploads Ubuntu + Chromium + Python layers to AWS ECR so ECS Fargate can run them in the cloud.",
+              "8. Refresh the ECR 'Images' tab in AWS Console -> confirm tag 'latest' appears."
+            ],
+            "code": "# 1. Login Docker into Sydney ECR (left side fetches temp password | right side logs Docker in)\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\n\n# 2. Label your local image with your AWS ECR destination URI\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\n\n# 3. Upload the tagged image to AWS ECR\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"
           },
           "cli": {
             "when_to_use": "Standard CI/CD workflow for building and pushing containers.",
@@ -864,17 +890,21 @@
         "step_no": 5,
         "service": "Amazon CloudWatch Logs",
         "resource_label": "Run Log Recorder & Retention",
-        "status": "PENDING",
+        "status": "NEXT",
         "simple_purpose": "Centralized log storage where cloud containers stream every printed terminal line automatically, with auto-expiry retention to keep storage costs near zero.",
         "real_world_example": "When an overnight ETL job or web API throws an error at 3 AM, engineers open CloudWatch Logs the next morning to filter searchable logs by timestamps or request IDs, with a 14-day retention rule automatically cleaning old logs.",
         "project_use_case": "Captures every timestamped line stamped with RunID (e.g. 'Scenario A complete: ok=9', '[ALERT:CROSSING_BELOW]', errors) printed by logger.py and main.py inside ECS Fargate, expiring old logs cleanly after 14 days.",
-        "exact_configuration": "Pending Step 4 — Planned: Log group '/ecs/stock-market-automation' in ap-southeast-2 | Retention=14 days",
+        "exact_configuration": "NEXT STEP — Ensure Console Region = Asia Pacific (Sydney) ap-southeast-2 | Log group '/ecs/stock-market-automation' | Retention = 14 days (2 weeks)",
         "methods": {
           "console": {
-            "when_to_use": "Simple UI screen to pre-create the log group and set a 14-day retention limit before ECS creates an infinite-retention default.",
+            "when_to_use": "Simple UI screen to pre-create the log group and set a 14-day auto-expiry retention limit before ECS creates an infinite-retention default.",
             "steps": [
-              "Ensure Region = ap-southeast-2 -> Search 'CloudWatch' -> Logs -> Log groups -> Create log group.",
-              "Name: /ecs/stock-market-automation | Retention setting: 2 weeks (14 days) -> Create."
+              "1. IMPORTANT REGION CHECK: In AWS Console top-right bar, confirm Region is 'Asia Pacific (Sydney) ap-southeast-2'.",
+              "2. Search 'CloudWatch' in the AWS Console top bar and open it.",
+              "3. In the left sidebar, expand 'Logs' -> click 'Log groups' -> click 'Create log group'.",
+              "4. Log group name: enter '/ecs/stock-market-automation' (include the leading '/').",
+              "5. Retention setting: change from 'Never expire' to '2 weeks (14 days)' so old logs clean up automatically.",
+              "6. Leave Log class = Standard and KMS key = default (blank) -> click 'Create'."
             ]
           },
           "cli": {
