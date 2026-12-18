@@ -214,6 +214,81 @@ def _render_discovery_and_log(state: dict[str, Any]) -> tuple[str, str, str, str
     return simple_summary, controls_rows, options_rows, changelog_rows
 
 
+def _render_aws_steps(steps: list[Any]) -> str:
+    """Render AWS provisioning steps cleanly as Option A numbered cards separating actions, clicks, values, and code."""
+    if not steps:
+        return ""
+    cards: list[str] = []
+    for idx, item in enumerate(steps, start=1):
+        num_label = f"{idx:02d}"
+        if isinstance(item, dict):
+            action_html = f'<div class="step-action">{_esc(item.get("action", ""))}</div>'
+
+            clicks = item.get("clicks") or []
+            clicks_html = ""
+            if clicks:
+                pills = '<span class="ui-arrow">→</span>'.join(
+                    f'<span class="ui-pill">{_esc(c)}</span>' for c in clicks
+                )
+                clicks_html = f'<div class="click-path"><span class="meta-tag">Clicks</span>{pills}</div>'
+
+            values = item.get("values") or []
+            values_html = ""
+            if values:
+                chips = "".join(
+                    f'<span class="val-chip"><span class="val-key">{_esc(v.get("label", ""))}:</span> '
+                    f'<code class="val-val">{_esc(v.get("value", ""))}</code></span>'
+                    for v in values
+                )
+                values_html = f'<div class="value-chips"><span class="meta-tag">Set Values</span>{chips}</div>'
+
+            cmd = item.get("command", "")
+            cmd_html = f'<pre class="code-snippet"><code>{_esc(cmd)}</code></pre>' if cmd else ""
+
+            note = item.get("note", "")
+            note_html = f'<div class="step-note">{_esc(note)}</div>' if note else ""
+
+            body_html = f"{action_html}{clicks_html}{values_html}{cmd_html}{note_html}"
+        else:
+            body_html = f'<div class="step-action">{_esc(item)}</div>'
+
+        cards.append(
+            f'<div class="step-card">'
+            f'<div class="step-num">{num_label}</div>'
+            f'<div class="step-body">{body_html}</div>'
+            f'</div>'
+        )
+    return f'<div class="step-cards">{"".join(cards)}</div>'
+
+
+def _render_command_breakdown(breakdowns: list[dict[str, Any]]) -> str:
+    """Render statement-by-statement command and pipe explanations in dedicated visual cards."""
+    if not breakdowns:
+        return ""
+    groups: list[str] = []
+    for grp in breakdowns:
+        part_cards: list[str] = []
+        for part in grp.get("parts", []):
+            snippet = part.get("snippet", "")
+            snippet_html = (
+                f'<pre class="cmd-part-snippet"><code>{_esc(snippet)}</code></pre>' if snippet else ""
+            )
+            part_cards.append(
+                f'<div class="cmd-part-card">'
+                f'<span class="cmd-part-role">{_esc(part.get("role", ""))}</span>'
+                f'{snippet_html}'
+                f'<p class="cmd-part-exp">{_esc(part.get("explanation", ""))}</p>'
+                f'</div>'
+            )
+        groups.append(
+            f'<div class="cmd-breakdown-group">'
+            f'<div class="cmd-breakdown-title">{_esc(grp.get("title", "Command Breakdown"))}</div>'
+            f'<div class="cmd-parts-grid">{"".join(part_cards)}</div>'
+            f'</div>'
+        )
+    return "".join(groups)
+
+
 def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
     if not aws_data:
         return "<div class='card'><p class='muted'>Stage 10 AWS Console provisioning has not started yet.</p></div>"
@@ -238,7 +313,7 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
         if methods:
             btns: list[str] = []
             panes: list[str] = []
-            for idx, m_key in enumerate(("console", "cli", "sdk", "cdk")):
+            for m_key in ("console", "cli", "sdk", "cdk"):
                 m_obj = methods.get(m_key)
                 if not m_obj:
                     continue
@@ -249,10 +324,10 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
                     f'<button class="method-btn{active_cls}" '
                     f"onclick=\"switchAwsMethod('{_esc(step_no)}', '{_esc(m_key)}', event)\">{_esc(label)}</button>"
                 )
-                steps_list = "".join(f"<li>{_esc(c)}</li>" for c in m_obj.get("steps", []))
-                steps_html = f"<ul>{steps_list}</ul>" if steps_list else ""
+                steps_html = _render_aws_steps(m_obj.get("steps", []))
                 code_str = m_obj.get("code", "")
                 code_html = f"<pre class='code-snippet'><code>{_esc(code_str)}</code></pre>" if code_str else ""
+                breakdown_html = _render_command_breakdown(m_obj.get("command_breakdown", []))
                 note_str = m_obj.get("when_to_use", "")
                 note_html = (
                     f"<div class='simple-callout' style='margin-top:0.6rem;'><span class='tier-label-simple'>When Engineers Pick This Method</span><p>{_esc(note_str)}</p></div>"
@@ -261,15 +336,14 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
                 )
                 panes.append(
                     f'<div id="{_esc(pane_id)}" class="method-pane aws-step-{_esc(step_no)}-pane{active_cls}">'
-                    f"{note_html}{steps_html}{code_html}</div>"
+                    f"{note_html}{steps_html}{code_html}{breakdown_html}</div>"
                 )
             method_block = (
                 f'<div class="method-bar">{"".join(btns)}</div>'
                 f'<div class="method-panes">{"".join(panes)}</div>'
             )
         else:
-            clicks = "".join(f"<li>{_esc(c)}</li>" for c in st.get("console_steps", []))
-            method_block = f"<ul>{clicks}</ul>" if clicks else ""
+            method_block = _render_aws_steps(st.get("console_steps", []))
 
         example_html = (
             f"<div class='tier-box'><span class='tier-label'>🌍 Real-World Example</span>"
@@ -445,6 +519,27 @@ def render_html(state: dict[str, Any]) -> str:
         .method-pane.active {{ display: block; }}
         .code-snippet {{ background: #070b14; border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; margin-top: 0.55rem; line-height: 1.5; }}
         .code-snippet code {{ background: transparent; padding: 0; color: #e2e8f0; font-size: 0.82rem; white-space: pre; }}
+        .step-cards {{ display: flex; flex-direction: column; gap: 0.65rem; margin: 0.65rem 0; }}
+        .step-card {{ background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.82rem 1rem; display: flex; gap: 0.85rem; align-items: flex-start; }}
+        .step-num {{ min-width: 2rem; height: 2rem; border-radius: 8px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--primary); font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 0.08rem; }}
+        .step-body {{ flex: 1; min-width: 0; }}
+        .step-action {{ color: var(--text-primary); font-size: 0.94rem; font-weight: 600; line-height: 1.45; }}
+        .click-path, .value-chips {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; margin-top: 0.48rem; }}
+        .meta-tag {{ font-size: 0.69rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-right: 0.15rem; }}
+        .ui-pill {{ background: rgba(56, 189, 248, 0.13); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; font-size: 0.79rem; font-weight: 600; padding: 0.16rem 0.56rem; border-radius: 6px; }}
+        .ui-arrow {{ color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }}
+        .val-chip {{ background: rgba(52, 211, 153, 0.09); border: 1px solid rgba(52, 211, 153, 0.3); padding: 0.16rem 0.56rem; border-radius: 6px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.32rem; }}
+        .val-key {{ color: #a7f3d0; font-weight: 600; }}
+        .val-val {{ background: transparent; padding: 0; color: #f8fafc; font-size: 0.8rem; }}
+        .step-note {{ font-size: 0.84rem; color: var(--text-secondary); margin-top: 0.42rem; line-height: 1.45; }}
+        .cmd-breakdown-group {{ margin-top: 0.85rem; background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; }}
+        .cmd-breakdown-title {{ font-size: 0.86rem; font-weight: 700; color: var(--primary); margin-bottom: 0.6rem; }}
+        .cmd-parts-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.65rem; }}
+        .cmd-part-card {{ background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.72rem 0.85rem; }}
+        .cmd-part-role {{ display: inline-block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 0.35rem; }}
+        .cmd-part-snippet {{ background: #070b14; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.6rem; margin-bottom: 0.45rem; overflow-x: auto; }}
+        .cmd-part-snippet code {{ background: transparent; padding: 0; color: #7dd3fc; font-size: 0.78rem; white-space: pre-wrap; word-break: break-all; }}
+        .cmd-part-exp {{ font-size: 0.84rem !important; color: var(--text-secondary) !important; margin-bottom: 0 !important; line-height: 1.45; }}
     </style>
 </head>
 <body>

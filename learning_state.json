@@ -665,10 +665,16 @@
       "event": "Step 4 Provisioned (Amazon ECR Image Pushed) & Documented Pipe Commands (TQ-10)",
       "simple_detail": "Created your private Amazon ECR repository in Sydney, uploaded your 989.82 MB Docker image tagged 'latest', and added the exact PowerShell push steps plus a plain-English before-pipe/after-pipe explanation directly in the HTML guide.",
       "technical_detail": "Verified 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (digest sha256:558a0c92...); updated Step 4 Console steps + TQ-10; marked Step 5 CloudWatch Logs as NEXT."
+    },
+    {
+      "date": "2026-12-19",
+      "event": "Step 5 Provisioned (CloudWatch Logs) & Redesigned HTML to Option A Layout",
+      "simple_detail": "Verified your '/ecs/stock-market-automation' CloudWatch Log Group in Sydney (5-day retention + deletion protection active), redesigned all AWS steps into clean numbered Option A cards with separate Click Pills, Values, Code Boxes, and Before/After Pipe Cards, and unlocked Step 6 (IAM Roles).",
+      "technical_detail": "Verified logGroup '/ecs/stock-market-automation' (retentionInDays=5, deletionProtectionEnabled=True); added _render_aws_steps() and _render_command_breakdown() in build_learning_tracker.py; marked Step 5 PROVISIONED and Step 6 IAM Roles NEXT."
     }
   ],
   "aws_provisioning": {
-    "simple_overview": "You are provisioning AWS manually step by step in Console UI. Every resource card below keeps its permanent step-by-step instructions (Console, CLI, SDK, CDK) alongside a separate box showing what we actually provisioned and verified.",
+    "simple_overview": "You are provisioning AWS manually step by step in Console UI. Every resource card separates plain-English actions, UI button clicks, typed values, runnable commands, and line-by-line breakdowns, alongside a dedicated box showing what we actually provisioned and verified.",
     "environment_summary": {
       "AWS Account ID": "218133495149 (IAM user: punitgiri921)",
       "Active AWS Region": "ap-southeast-2 (Asia Pacific Sydney — permitted by Org SCP p-x95latq0)",
@@ -676,7 +682,8 @@
       "CloudFront URL (Step 2)": "https://d3djbpe280xavm.cloudfront.net (E1RMCA7Z90ITI0 | Free $0/mo | PROVISIONED)",
       "Daily Schedule": "9:00 AM IST daily -> cron(0 9 * * ? *) Asia/Kolkata (cron(30 3 * * ? *) UTC)",
       "Alert Channel (Step 3)": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts (Email Confirmed | PROVISIONED)",
-      "ECR Repository (Step 4)": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (PROVISIONED)"
+      "ECR Repository (Step 4)": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (PROVISIONED)",
+      "CloudWatch Log Group (Step 5)": "/ecs/stock-market-automation (Retention: 5 days | Deletion Protection: Enabled | PROVISIONED)"
     },
     "steps": [
       {
@@ -696,17 +703,49 @@
         ],
         "methods": {
           "console": {
-            "when_to_use": "Best when learning AWS visually for the first time — permanent click-by-click instructions.",
+            "when_to_use": "Best when learning AWS visually for the first time — clean Option A cards separating clicks, values, and actions.",
             "steps": [
-              "1. Open AWS Console -> search 'S3' -> click the orange 'Create bucket' button.",
-              "2. General configuration -> AWS Region dropdown INSIDE THE FORM: select 'Asia Pacific (Sydney) ap-southeast-2' (permitted by your AWS Organization SCP).",
-              "3. Bucket type: keep 'General purpose'.",
-              "4. Bucket name: enter 'stock-market-automation-218133495149-ap-south' (or another unique lowercase name).",
-              "5. Object Ownership: keep 'ACLs disabled (recommended)'.",
-              "6. Block Public Access settings: keep 'Block all public access' CHECKED (ON) — CloudFront OAC will serve index.html safely later.",
-              "7. Bucket Versioning: select 'Enable' | Encryption: keep 'SSE-S3' + Bucket Key Enable | Object Lock: Disable.",
-              "8. Click orange 'Create bucket'.",
-              "9. Open the bucket -> click 'Create folder' -> name it 'input' -> open 'input/' -> click 'Upload' -> add 'config/expected_prices.xlsx' -> Upload."
+              {
+                "action": "Open Amazon S3 in the AWS Console and start creating your bucket.",
+                "clicks": ["Search S3", "Buckets", "Create bucket"]
+              },
+              {
+                "action": "Choose your allowed AWS Region inside the General configuration form.",
+                "values": [{"label": "AWS Region", "value": "Asia Pacific (Sydney) ap-southeast-2"}],
+                "note": "Permitted by your AWS Organization SCP (p-x95latq0)."
+              },
+              {
+                "action": "Set the bucket type and globally unique bucket name.",
+                "values": [
+                  {"label": "Bucket type", "value": "General purpose"},
+                  {"label": "Bucket name", "value": "stock-market-automation-218133495149-ap-south"}
+                ]
+              },
+              {
+                "action": "Keep Object Ownership and strict privacy defaults turned ON.",
+                "values": [
+                  {"label": "Object Ownership", "value": "ACLs disabled (recommended)"},
+                  {"label": "Block all public access", "value": "Checked (ON)"}
+                ],
+                "note": "Keeping public access blocked is secure; CloudFront OAC will serve only index.html safely."
+              },
+              {
+                "action": "Enable Versioning so overwritten workbooks keep recovery history, then create the bucket.",
+                "clicks": ["Create bucket"],
+                "values": [
+                  {"label": "Bucket Versioning", "value": "Enable"},
+                  {"label": "Encryption", "value": "SSE-S3 + Bucket Key Enable"},
+                  {"label": "Object Lock", "value": "Disable"}
+                ]
+              },
+              {
+                "action": "Create the 'input' folder inside your new bucket and upload your starter Excel target-price file.",
+                "clicks": ["Open bucket", "Create folder", "Open input/", "Upload", "Add files", "Upload"],
+                "values": [
+                  {"label": "Folder name", "value": "input"},
+                  {"label": "Local file", "value": "config/expected_prices.xlsx"}
+                ]
+              }
             ]
           },
           "cli": {
@@ -750,14 +789,45 @@
           "console": {
             "when_to_use": "Step-by-step AWS Console 6-step wizard clicks to attach CloudFront ($0/mo Free flat-rate plan) in front of your private S3 bucket.",
             "steps": [
-              "Wizard Step 1 (Choose a plan): Select 'Flat-rate plans -> Free ($0/mo)' (includes Global CDN + WAF with zero unexpected overage charges) -> Next.",
-              "Wizard Step 2 (Get started): Distribution name = 'stock-market-dashboard' | Description = optional | Distribution type = 'Single website configuration' | Route 53 Domain = leave blank (uses free *.cloudfront.net URL) -> Next.",
-              "Wizard Step 3 (Specify origin): Select Amazon S3 origin -> pick your bucket ('stock-market-automation-218133495149-ap-south.s3...') -> Origin access = 'Origin access control settings (recommended)' (allow CloudFront OAC) -> Viewer protocol = Redirect HTTP to HTTPS -> Next.",
-              "Wizard Step 4 (Enable security): Keep the Free plan defaults (no paid add-ons) -> Next.",
-              "Wizard Step 5 (Get TLS certificate): Keep the default CloudFront *.cloudfront.net HTTPS certificate (no custom domain needed) -> Next.",
-              "Wizard Step 6 (Review and create): Review summary and click 'Create distribution'.",
-              "POST-CREATE CHECK 1 (Bucket Policy): If CloudFront did not auto-attach it (look for 'Copy policy' banner), open your S3 bucket -> Permissions -> Bucket policy -> Edit -> Paste -> Save changes.",
-              "POST-CREATE CHECK 2 (Default root object): Inside CloudFront Distribution -> General tab -> Settings -> ensure 'Default root object' is set to 'index.html' (Edit & Save if empty)."
+              {
+                "action": "Open CloudFront and choose the $0/month Free flat-rate plan in Wizard Step 1.",
+                "clicks": ["Search CloudFront", "Create distribution", "Next"],
+                "values": [{"label": "Plan", "value": "Flat-rate plans -> Free ($0/mo)"}],
+                "note": "Includes Global CDN + WAF with zero unexpected bandwidth overage bills."
+              },
+              {
+                "action": "Name your distribution and keep single-website defaults in Wizard Step 2.",
+                "clicks": ["Next"],
+                "values": [
+                  {"label": "Distribution name", "value": "stock-market-dashboard"},
+                  {"label": "Distribution type", "value": "Single website configuration"},
+                  {"label": "Route 53 domain", "value": "Leave blank"}
+                ]
+              },
+              {
+                "action": "Point CloudFront to your private S3 bucket using Origin Access Control (OAC) in Wizard Step 3.",
+                "clicks": ["Next"],
+                "values": [
+                  {"label": "Origin type", "value": "Amazon S3"},
+                  {"label": "Origin domain", "value": "stock-market-automation-218133495149-ap-south.s3..."},
+                  {"label": "Origin access", "value": "Origin access control settings (recommended)"},
+                  {"label": "Viewer protocol", "value": "Redirect HTTP to HTTPS"}
+                ]
+              },
+              {
+                "action": "Keep Free plan security defaults and default CloudFront HTTPS certificate across Steps 4–6, then create.",
+                "clicks": ["Step 4: Next", "Step 5: Next", "Review and create", "Create distribution"]
+              },
+              {
+                "action": "Post-Create Check 1: Attach the OAC bucket policy if CloudFront showed a 'Copy policy' banner.",
+                "clicks": ["S3 Bucket", "Permissions", "Bucket policy", "Edit", "Paste", "Save changes"],
+                "note": "Allows CloudFront distribution E1RMCA7Z90ITI0 to read files from your private S3 bucket."
+              },
+              {
+                "action": "Post-Create Check 2: Confirm 'Default root object' points visitors cleanly to your dashboard.",
+                "clicks": ["Distribution", "General tab", "Settings", "Edit", "Save changes"],
+                "values": [{"label": "Default root object", "value": "index.html"}]
+              }
             ]
           },
           "cli": {
@@ -799,15 +869,40 @@
         ],
         "methods": {
           "console": {
-            "when_to_use": "Fastest visual setup — create a Standard Topic in ap-southeast-2, add Email subscription, and click the confirmation email.",
+            "when_to_use": "Fastest visual setup — create a Standard Topic in ap-southeast-2, add Email subscription, and confirm the link in your inbox.",
             "steps": [
-              "1. IMPORTANT REGION CHECK: In AWS Console top-right bar, select 'Asia Pacific (Sydney) ap-southeast-2' (your Org SCP blocks ap-south-1).",
-              "2. Search 'SNS' -> open Simple Notification Service -> click 'Topics' -> click 'Create topic'.",
-              "3. Type: select 'Standard' (not FIFO) | Name: type 'stock-market-alerts' | Display name (optional): 'StockAlert' -> click 'Create topic'.",
-              "4. Copy your new Topic ARN (arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts).",
-              "5. On the topic page -> 'Subscriptions' tab -> click 'Create subscription'.",
-              "6. Protocol: select 'Email' | Endpoint: enter your personal email address -> click 'Create subscription'.",
-              "7. Open your email inbox -> find 'AWS Notification - Subscription Confirmation' -> click 'Confirm subscription' -> refresh SNS Subscriptions tab to verify Status = 'Confirmed'."
+              {
+                "action": "Switch the AWS Console region bar to Sydney before creating the topic.",
+                "clicks": ["Top-right Region bar"],
+                "values": [{"label": "Region", "value": "Asia Pacific (Sydney) ap-southeast-2"}],
+                "note": "Your AWS Organization SCP blocks SNS in Mumbai (ap-south-1)."
+              },
+              {
+                "action": "Open Amazon SNS and create a Standard topic (Email only works on Standard, not FIFO).",
+                "clicks": ["Search SNS", "Topics", "Create topic", "Create topic"],
+                "values": [
+                  {"label": "Type", "value": "Standard"},
+                  {"label": "Name", "value": "stock-market-alerts"},
+                  {"label": "Display name (optional)", "value": "StockAlert"}
+                ]
+              },
+              {
+                "action": "Copy the generated Topic ARN from the topic summary page.",
+                "values": [{"label": "Topic ARN", "value": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts"}]
+              },
+              {
+                "action": "Subscribe your email address to this SNS topic.",
+                "clicks": ["Subscriptions tab", "Create subscription", "Create subscription"],
+                "values": [
+                  {"label": "Protocol", "value": "Email"},
+                  {"label": "Endpoint", "value": "Your email address"}
+                ]
+              },
+              {
+                "action": "Click the confirmation link in your email inbox and verify SNS status updates.",
+                "clicks": ["Email: AWS Notification - Subscription Confirmation", "Confirm subscription", "Refresh SNS Console"],
+                "values": [{"label": "Expected Status", "value": "Confirmed"}]
+              }
             ]
           },
           "cli": {
@@ -850,18 +945,76 @@
         ],
         "methods": {
           "console": {
-            "when_to_use": "Step-by-step AWS Console creation + the exact PowerShell login/tag/push commands explained line by line.",
+            "when_to_use": "Clean step-by-step AWS Console repository creation followed by runnable PowerShell commands and a statement-by-statement pipe breakdown.",
             "steps": [
-              "1. IMPORTANT REGION CHECK: In AWS Console top-right bar, select 'Asia Pacific (Sydney) ap-southeast-2'.",
-              "2. Search 'ECR' -> open Elastic Container Registry -> under 'Private registry', click 'Repositories' -> click 'Create repository'.",
-              "3. Visibility settings: keep 'Private' | Repository name: enter 'stock-market-automation' -> click 'Create'.",
-              "4. Copy your repository URI (218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation). Make sure Docker Desktop is running on your PC.",
-              "5. STATEMENT 1 (Log Docker into AWS ECR): Uses a pipe '|' to join two commands safely. BEFORE THE PIPE ('aws ecr get-login-password --region ap-southeast-2') asks AWS for a temporary 12-hour password using your IAM credentials. THE PIPE ('|') hands that password directly into the next command without showing it on screen. AFTER THE PIPE ('docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com') signs local Docker into your private Sydney ECR warehouse using username 'AWS' and reading that temporary password from standard input. Result: 'Login Succeeded'.",
-              "6. STATEMENT 2 (Label your local image with the cloud address): 'docker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest' attaches your AWS repository URL as a shipping-address label onto your local container image (it does not duplicate the 989 MB file).",
-              "7. STATEMENT 3 (Upload the image to AWS): 'docker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest' uploads Ubuntu + Chromium + Python layers to AWS ECR so ECS Fargate can run them in the cloud.",
-              "8. Refresh the ECR 'Images' tab in AWS Console -> confirm tag 'latest' appears."
+              {
+                "action": "Confirm the AWS Console top-right region selector is set to Sydney.",
+                "clicks": ["Top-right Region bar"],
+                "values": [{"label": "Region", "value": "Asia Pacific (Sydney) ap-southeast-2"}]
+              },
+              {
+                "action": "Open Elastic Container Registry and open the new private repository form.",
+                "clicks": ["Search ECR", "Private registry", "Repositories", "Create repository"]
+              },
+              {
+                "action": "Name your private repository and create it with default encryption/tag settings.",
+                "clicks": ["Create"],
+                "values": [
+                  {"label": "Visibility", "value": "Private"},
+                  {"label": "Repository name", "value": "stock-market-automation"},
+                  {"label": "Repository URI", "value": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation"}
+                ]
+              },
+              {
+                "action": "Open Docker Desktop on your PC, then run the 3 PowerShell commands below from your project root.",
+                "clicks": ["Start Docker Desktop", "Open PowerShell in Stock Market Project"],
+                "note": "Check the 'Command & Pipe Breakdown' panel below the code box to see exactly what each statement and '|' pipe does."
+              },
+              {
+                "action": "Verify your uploaded image appears in AWS Console.",
+                "clicks": ["ECR", "Repositories", "stock-market-automation", "Images tab", "Refresh"],
+                "values": [{"label": "Expected Image tag", "value": "latest (989.82 MB)"}],
+                "note": "Seeing 3 rows in ECR (Image Index tagged 'latest' + Linux/amd64 container image + 0.00 MB Buildx metadata) is normal Docker output."
+              }
             ],
-            "code": "# 1. Login Docker into Sydney ECR (left side fetches temp password | right side logs Docker in)\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\n\n# 2. Label your local image with your AWS ECR destination URI\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\n\n# 3. Upload the tagged image to AWS ECR\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"
+            "code": "# Statement 1: Log Docker into Sydney ECR using a temporary password passed through '|'\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\n\n# Statement 2: Attach your AWS ECR destination address onto your local image\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\n\n# Statement 3: Upload the image layers to AWS ECR\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
+            "command_breakdown": [
+              {
+                "title": "Statement 1 — Log Docker into AWS ECR (How the '|' Pipe Works)",
+                "parts": [
+                  {
+                    "role": "Before the Pipe '|'",
+                    "snippet": "aws ecr get-login-password --region ap-southeast-2",
+                    "explanation": "Uses your signed-in AWS CLI credentials to ask Sydney AWS for a temporary 12-hour login password for ECR."
+                  },
+                  {
+                    "role": "The Pipe Symbol '|'",
+                    "snippet": "|",
+                    "explanation": "Connects both commands like a sealed tube: instead of printing that secret password on screen, it sends it silently as input into the right command."
+                  },
+                  {
+                    "role": "After the Pipe '|'",
+                    "snippet": "docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com",
+                    "explanation": "Signs your local Docker into your private AWS warehouse using username 'AWS' and reading the password quietly from standard input. Output: Login Succeeded."
+                  }
+                ]
+              },
+              {
+                "title": "Statements 2 & 3 — Label & Upload the Container Image",
+                "parts": [
+                  {
+                    "role": "Statement 2 (Tag)",
+                    "snippet": "docker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
+                    "explanation": "Sticks your full AWS ECR URL as a shipping-address label onto your existing local image without duplicating the 989.82 MB file on disk."
+                  },
+                  {
+                    "role": "Statement 3 (Push)",
+                    "snippet": "docker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
+                    "explanation": "Reads that AWS address label and uploads Ubuntu, Chromium, Python, and your code layers up into your private Sydney ECR repository."
+                  }
+                ]
+              }
+            ]
           },
           "cli": {
             "when_to_use": "Standard CI/CD workflow for building and pushing containers.",
@@ -890,21 +1043,42 @@
         "step_no": 5,
         "service": "Amazon CloudWatch Logs",
         "resource_label": "Run Log Recorder & Retention",
-        "status": "NEXT",
+        "status": "PROVISIONED",
         "simple_purpose": "Centralized log storage where cloud containers stream every printed terminal line automatically, with auto-expiry retention to keep storage costs near zero.",
-        "real_world_example": "When an overnight ETL job or web API throws an error at 3 AM, engineers open CloudWatch Logs the next morning to filter searchable logs by timestamps or request IDs, with a 14-day retention rule automatically cleaning old logs.",
-        "project_use_case": "Captures every timestamped line stamped with RunID (e.g. 'Scenario A complete: ok=9', '[ALERT:CROSSING_BELOW]', errors) printed by logger.py and main.py inside ECS Fargate, expiring old logs cleanly after 14 days.",
-        "exact_configuration": "NEXT STEP — Ensure Console Region = Asia Pacific (Sydney) ap-southeast-2 | Log group '/ecs/stock-market-automation' | Retention = 14 days (2 weeks)",
+        "real_world_example": "When an overnight ETL job or web API throws an error at 3 AM, engineers open CloudWatch Logs the next morning to filter searchable logs by timestamps or request IDs, with a short retention rule automatically cleaning old logs.",
+        "project_use_case": "Captures every timestamped line stamped with RunID (e.g. 'Scenario A complete: ok=9', '[ALERT:CROSSING_BELOW]', errors) printed by logger.py and main.py inside ECS Fargate, expiring old logs cleanly.",
+        "exact_configuration": "PROVISIONED: /ecs/stock-market-automation | Region: ap-southeast-2 | Retention: 5 days | Deletion Protection: Enabled | Class: STANDARD",
+        "provisioning_notes": [
+          "Log group live: /ecs/stock-market-automation (arn:aws:logs:ap-southeast-2:218133495149:log-group:/ecs/stock-market-automation:*).",
+          "Verified via AWS API: Retention = 5 days (retentionInDays=5), Deletion Protection = Enabled, Log class = STANDARD, Stored bytes = 0.",
+          "Note: 5-day auto-expiry keeps log storage virtually free while keeping recent morning runs searchable (can adjust anytime under Actions -> Edit retention setting)."
+        ],
         "methods": {
           "console": {
-            "when_to_use": "Simple UI screen to pre-create the log group and set a 14-day auto-expiry retention limit before ECS creates an infinite-retention default.",
+            "when_to_use": "Simple UI screen to pre-create the log group and set an automatic expiry window before ECS creates an infinite-retention default.",
             "steps": [
-              "1. IMPORTANT REGION CHECK: In AWS Console top-right bar, confirm Region is 'Asia Pacific (Sydney) ap-southeast-2'.",
-              "2. Search 'CloudWatch' in the AWS Console top bar and open it.",
-              "3. In the left sidebar, expand 'Logs' -> click 'Log groups' -> click 'Create log group'.",
-              "4. Log group name: enter '/ecs/stock-market-automation' (include the leading '/').",
-              "5. Retention setting: change from 'Never expire' to '2 weeks (14 days)' so old logs clean up automatically.",
-              "6. Leave Log class = Standard and KMS key = default (blank) -> click 'Create'."
+              {
+                "action": "Check the top-right AWS Console region bar points to Sydney.",
+                "clicks": ["Top-right Region bar"],
+                "values": [{"label": "Region", "value": "Asia Pacific (Sydney) ap-southeast-2"}]
+              },
+              {
+                "action": "Open CloudWatch Logs and launch Create log group.",
+                "clicks": ["Search CloudWatch", "Logs", "Log groups", "Create log group"]
+              },
+              {
+                "action": "Enter the ECS log group path (including the leading slash) and set log retention.",
+                "clicks": ["Create"],
+                "values": [
+                  {"label": "Log group name", "value": "/ecs/stock-market-automation"},
+                  {"label": "Retention setting", "value": "5 days (or 2 weeks / 14 days)"},
+                  {"label": "Log class", "value": "Standard"}
+                ]
+              },
+              {
+                "action": "Confirm the Retention field on the Log group details page (use Actions -> Edit retention setting if it says Never expire).",
+                "clicks": ["Open /ecs/stock-market-automation", "Actions", "Edit retention setting", "Save"]
+              }
             ]
           },
           "cli": {
@@ -934,19 +1108,49 @@
         "step_no": 6,
         "service": "AWS IAM Roles",
         "resource_label": "Least-Privilege Container Keycards",
-        "status": "PENDING",
+        "status": "NEXT",
         "simple_purpose": "Temporary digital permission badges attached to cloud tasks so your Python code works securely in AWS without storing any Access Keys or passwords inside Docker.",
         "real_world_example": "In enterprise AWS architectures, a billing microservice is assigned an IAM Role that allows reading invoices from one specific S3 bucket only (denying access to HR databases or user accounts) using short-lived credentials rotated automatically by AWS.",
-        "project_use_case": "Provides two roles: (1) ECS Task Execution Role (lets AWS pull your image from ECR & send logs to CloudWatch) and (2) ECS Task Role (lets boto3 inside main.py read/write ONLY your S3 bucket and publish ONLY to your SNS topic).",
-        "exact_configuration": "Pending Step 5 — Planned: ecsTaskExecutionRole (ECR pull + CloudWatch logs) + StockAutomationTaskRole (scoped s3:Get/Put/List on bucket + sns:Publish on topic)",
+        "project_use_case": "Provides two global IAM roles: (1) ecsTaskExecutionRole (lets ECS pull your ECR image & write logs to CloudWatch) and (2) StockAutomationTaskRole (lets Python boto3 read/write ONLY your S3 bucket and publish ONLY to your SNS topic).",
+        "exact_configuration": "NEXT STEP — Create 'ecsTaskExecutionRole' (AmazonECSTaskExecutionRolePolicy) + 'StockAutomationTaskRole' (inline JSON scoped to your S3 bucket & SNS topic)",
         "methods": {
           "console": {
-            "when_to_use": "Great for inspecting AWS Managed Policies vs Inline least-privilege JSON permissions visually.",
+            "when_to_use": "Note IAM is global (no Sydney selector needed) — great for inspecting AWS Managed Policies vs your custom least-privilege JSON permissions.",
             "steps": [
-              "Search 'IAM' -> Roles -> Create role -> Trusted entity: AWS service -> Service: Elastic Container Service -> Use case: Elastic Container Service Task.",
-              "Create Task Role 'StockAutomationTaskRole' with inline policy scoped strictly to your S3 bucket ARN and SNS Topic ARN.",
-              "Ensure 'ecsTaskExecutionRole' exists with managed policy 'AmazonECSTaskExecutionRolePolicy'."
-            ]
+              {
+                "action": "Open AWS IAM and start Role 1 (Execution Role) — lets ECS pull your image from ECR and stream logs to CloudWatch.",
+                "clicks": ["Search IAM", "Roles", "Create role"]
+              },
+              {
+                "action": "Choose Elastic Container Service Task as the trusted service for Role 1.",
+                "clicks": ["Next"],
+                "values": [
+                  {"label": "Trusted entity", "value": "AWS service"},
+                  {"label": "Service / Use case", "value": "Elastic Container Service -> Elastic Container Service Task"}
+                ]
+              },
+              {
+                "action": "Attach AWS's built-in ECS execution policy and save Role 1.",
+                "clicks": ["Search policy", "Check policy box", "Next", "Create role"],
+                "values": [
+                  {"label": "Managed Policy", "value": "AmazonECSTaskExecutionRolePolicy"},
+                  {"label": "Role name", "value": "ecsTaskExecutionRole"}
+                ]
+              },
+              {
+                "action": "Start Role 2 (Task Role) with the exact same ECS Task trust setting, skip managed policies on Step 2, and create it empty first.",
+                "clicks": ["Roles", "Create role", "AWS service -> Elastic Container Service Task", "Next", "Skip policies -> Next", "Create role"],
+                "values": [{"label": "Role name", "value": "StockAutomationTaskRole"}],
+                "note": "We attach our exact least-privilege S3 + SNS permission in the very next step."
+              },
+              {
+                "action": "Open your new StockAutomationTaskRole and add the custom JSON policy below.",
+                "clicks": ["Open StockAutomationTaskRole", "Permissions tab", "Add permissions", "Create inline policy", "Switch to JSON tab", "Next", "Create policy"],
+                "values": [{"label": "Policy name", "value": "StockAppScopedS3AndSns"}],
+                "note": "Copy the exact JSON from the code block below — it grants s3:ListBucket (for clean 404 detection), S3 read/write ONLY inside your bucket, and sns:Publish ONLY to your alert topic."
+              }
+            ],
+            "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"ListBucketForClean404Check\",\n      \"Effect\": \"Allow\",\n      \"Action\": \"s3:ListBucket\",\n      \"Resource\": \"arn:aws:s3:::stock-market-automation-218133495149-ap-south\"\n    },\n    {\n      \"Sid\": \"ReadWriteAutomationObjects\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"s3:GetObject\",\n        \"s3:PutObject\"\n      ],\n      \"Resource\": \"arn:aws:s3:::stock-market-automation-218133495149-ap-south/*\"\n    },\n    {\n      \"Sid\": \"PublishThresholdAlertsToSns\",\n      \"Effect\": \"Allow\",\n      \"Action\": \"sns:Publish\",\n      \"Resource\": \"arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts\"\n    }\n  ]\n}"
           },
           "cli": {
             "when_to_use": "Repeatable JSON trust + scoped permission policies.",
@@ -984,11 +1188,51 @@
           "console": {
             "when_to_use": "Clear form showing CPU/RAM sizing (~$0.05/month for 2 min/day!), logging driver, and environment variables.",
             "steps": [
-              "Search 'ECS' (Region: ap-southeast-2) -> Clusters -> Create cluster -> Name: stock-market-cluster (AWS Fargate serverless) -> Create.",
-              "Task definitions -> Create new task definition -> Family: stock-market-task -> Launch type: AWS Fargate -> 0.5 vCPU / 1 GB memory.",
-              "Assign Task Role = StockAutomationTaskRole & Execution Role = ecsTaskExecutionRole.",
-              "Container -> Image URI = your ECR image -> Environment vars (STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_REGION=ap-southeast-2, AWS_S3_BUCKET=stock-market-automation-218133495149-ap-south, AWS_SNS_TOPIC_ARN=...) -> Log group = /ecs/stock-market-automation.",
-              "Test 1 manual Run task inside default VPC subnet with Public IP = Turned ON!"
+              {
+                "action": "Open Amazon ECS in Sydney and create your serverless Fargate cluster.",
+                "clicks": ["Search ECS", "Region: ap-southeast-2", "Clusters", "Create cluster", "Create"],
+                "values": [
+                  {"label": "Cluster name", "value": "stock-market-cluster"},
+                  {"label": "Infrastructure", "value": "AWS Fargate (serverless)"}
+                ]
+              },
+              {
+                "action": "Start a new Fargate Task Definition sized cleanly for headless Chromium.",
+                "clicks": ["Task definitions", "Create new task definition"],
+                "values": [
+                  {"label": "Task definition family", "value": "stock-market-task"},
+                  {"label": "Launch type", "value": "AWS Fargate"},
+                  {"label": "CPU / Memory", "value": "0.5 vCPU / 1 GB"}
+                ]
+              },
+              {
+                "action": "Attach both IAM Roles created in Step 6.",
+                "values": [
+                  {"label": "Task role", "value": "StockAutomationTaskRole"},
+                  {"label": "Task execution role", "value": "ecsTaskExecutionRole"}
+                ]
+              },
+              {
+                "action": "Configure the container image from ECR, CloudWatch logging, and runtime environment variables.",
+                "values": [
+                  {"label": "Image URI", "value": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"},
+                  {"label": "STAGE10_AWS_ENABLED", "value": "true"},
+                  {"label": "STAGE10_SNS_ENABLED", "value": "true"},
+                  {"label": "AWS_REGION", "value": "ap-southeast-2"},
+                  {"label": "AWS_S3_BUCKET", "value": "stock-market-automation-218133495149-ap-south"},
+                  {"label": "AWS_SNS_TOPIC_ARN", "value": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts"},
+                  {"label": "Log group", "value": "/ecs/stock-market-automation"}
+                ]
+              },
+              {
+                "action": "Run one manual verification task with Public IP turned ON so the container can reach rpachallenge.com.",
+                "clicks": ["Cluster", "Tasks tab", "Run new task", "Create"],
+                "values": [
+                  {"label": "Launch type", "value": "Fargate"},
+                  {"label": "Public IP", "value": "Turned ON"}
+                ],
+                "note": "Avoids needing a $32/month NAT Gateway while reaching rpachallenge.com directly."
+              }
             ]
           },
           "cli": {
@@ -1027,10 +1271,30 @@
           "console": {
             "when_to_use": "Visual scheduler even supports picking Timezone = Asia/Kolkata directly so you write 9:00 AM without converting UTC in your head!",
             "steps": [
-              "Search 'EventBridge' -> Scheduler -> Schedules -> Create schedule.",
-              "Name: daily-9am-ist-stock-run | Occurrence: Recurring schedule -> Cron-based: 0 9 * * ? * | Timezone: Asia/Kolkata (IST).",
-              "Flexible time window: Off (or 5 min) -> Next -> Target: Amazon ECS -> RunTask.",
-              "Select Cluster = stock-market-cluster, Task definition = stock-market-task, Launch type = FARGATE, Subnet + Public IP = ENABLED -> Create schedule."
+              {
+                "action": "Open Amazon EventBridge Scheduler in Sydney and start a new schedule.",
+                "clicks": ["Search EventBridge", "Region: ap-southeast-2", "Scheduler", "Schedules", "Create schedule"]
+              },
+              {
+                "action": "Set the daily 9:00 AM IST cron pattern and Asia/Kolkata timezone.",
+                "clicks": ["Next"],
+                "values": [
+                  {"label": "Schedule name", "value": "daily-9am-ist-stock-run"},
+                  {"label": "Schedule pattern", "value": "Recurring -> Cron-based: 0 9 * * ? *"},
+                  {"label": "Timezone", "value": "Asia/Kolkata (IST)"},
+                  {"label": "Flexible time window", "value": "Off"}
+                ]
+              },
+              {
+                "action": "Point the schedule target at your ECS Fargate task with Public IP enabled.",
+                "clicks": ["Target: Amazon ECS", "RunTask", "Create schedule"],
+                "values": [
+                  {"label": "Cluster", "value": "stock-market-cluster"},
+                  {"label": "Task definition", "value": "stock-market-task"},
+                  {"label": "Launch type", "value": "FARGATE"},
+                  {"label": "Assign public IP", "value": "ENABLED"}
+                ]
+              }
             ]
           },
           "cli": {
