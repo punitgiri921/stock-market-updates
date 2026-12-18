@@ -677,6 +677,12 @@
       "event": "Step 6 Provisioned (IAM Execution Role & Least-Privilege Task Role Verified)",
       "simple_detail": "Verified both container security badges in AWS IAM: ecsTaskExecutionRole (image pull + log streaming) and StockAutomationTaskRole (restricted strictly to your S3 bucket and SNS alert topic), and prepared exact Sydney network settings for Step 7 ECS Fargate.",
       "technical_detail": "Verified ecsTaskExecutionRole (AmazonECSTaskExecutionRolePolicy) + StockAutomationTaskRole (inline StockAppScopedS3AndSns); inspected ap-southeast-2 default VPC vpc-0f8ace16c9f734b0b + sg-00c847193c4ba02d8; marked Step 6 PROVISIONED and Step 7 ECS Fargate NEXT."
+    },
+    {
+      "date": "2026-12-19",
+      "event": "Step 7 Part A & B Verified: ECS Cluster + Task Definition stock-market-task:1 ACTIVE",
+      "simple_detail": "Verified your serverless ECS Cluster and Task Definition 'stock-market-task' (Revision 1) in Sydney—all 5 environment variables (including exact S3 bucket & SNS topic ARN), both IAM roles, ECR image, and CloudWatch log routing are cleanly wired and ready for tomorrow's manual Run task.",
+      "technical_detail": "Verified arn:aws:ecs:ap-southeast-2:218133495149:task-definition/stock-market-task:1 (ACTIVE, FARGATE, LINUX/X86_64, cpu=1024, memory=3072, all 5 env vars exact, awslogs=/ecs/stock-market-automation); marked Step 7 IN_PROGRESS pending manual test run."
     }
   ],
   "aws_provisioning": {
@@ -691,6 +697,7 @@
       "ECR Repository (Step 4)": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (PROVISIONED)",
       "CloudWatch Log Group (Step 5)": "/ecs/stock-market-automation (Retention: 5 days | Deletion Protection: Enabled | PROVISIONED)",
       "IAM Roles (Step 6)": "ecsTaskExecutionRole + StockAutomationTaskRole (PROVISIONED)",
+      "ECS Cluster & Task Def (Step 7)": "stock-market-cluster + stock-market-task:1 (ACTIVE — test run queued next)",
       "Sydney VPC & Security Group": "vpc-0f8ace16c9f734b0b (default) | subnets ap-southeast-2a/2b/2c | sg-00c847193c4ba02d8"
     },
     "steps": [
@@ -1192,14 +1199,18 @@
         "step_no": 7,
         "service": "Amazon ECS Fargate",
         "resource_label": "Serverless Container Task Runner",
-        "status": "NEXT",
+        "status": "IN_PROGRESS",
         "simple_purpose": "Runs Docker containers cleanly on demand without creating, patching, or paying for an always-on virtual server.",
         "real_world_example": "Media and finance companies run scheduled jobs such as generating nightly PDF statements or running browser UI checks on ECS Fargate: the container boots, runs for 2 minutes, exits cleanly, and bills only for those 120 seconds.",
         "project_use_case": "Executes your Chromium Playwright image (0.5 vCPU, 1 GB RAM, Public IP enabled for reaching rpachallenge.com without a $32/month NAT Gateway), injecting STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_S3_BUCKET, and AWS_SNS_TOPIC_ARN.",
-        "exact_configuration": "NEXT STEP — Cluster 'stock-market-cluster' (ACTIVE) -> Finish Task Definition 'stock-market-task' (0.5 vCPU / 1 GB RAM) & launch 1 manual test task (vpc-0f8ace16c9f734b0b, Public IP = ON)",
+        "exact_configuration": "IN_PROGRESS: Cluster 'stock-market-cluster' (ACTIVE) | Task Definition 'stock-market-task:1' (ACTIVE, FARGATE, LINUX/X86_64, cpu=1024/memory=3072) -> Queued tomorrow: Run 1 manual test task (vpc-0f8ace16c9f734b0b, Public IP = ON)",
         "provisioning_notes": [
           "Cluster live in ap-southeast-2: 'stock-market-cluster' (status: ACTIVE | capacityProviders: FARGATE, FARGATE_SPOT).",
-          "Next: Create Task Definition 'stock-market-task' (checking 5 env vars + 3 CloudWatch log collection keys), then click Run new task."
+          "Task Definition verified: 'stock-market-task:1' (arn:aws:ecs:ap-southeast-2:218133495149:task-definition/stock-market-task:1 | status: ACTIVE | LINUX/X86_64).",
+          "Verified container 'stock-market-bot': ECR image latest URI exact | entryPoint=null & command=null | both IAM roles exact | logDriver awslogs -> /ecs/stock-market-automation (ap-southeast-2, prefix=ecs).",
+          "Verified all 5 environment variables with zero typos: STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_REGION=ap-southeast-2, AWS_S3_BUCKET=stock-market-automation-218133495149-ap-south, AWS_SNS_TOPIC_ARN=arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts.",
+          "Notes observed from console defaults (harmless — works as-is, optional slim-down later): CPU/Memory defaulted to 1 vCPU / 3 GB (cpu=1024, memory=3072) and port 80 mapping stayed attached; sg-00c847193c4ba02d8 blocks inbound HTTP and nothing listens on port 80.",
+          "Next (tomorrow): Launch 1 manual 'Run new task' in stock-market-cluster with Public IP = Turned ON, then verify CloudWatch Logs, SNS Email, and https://d3djbpe280xavm.cloudfront.net."
         ],
         "reference_toggles": [
           {

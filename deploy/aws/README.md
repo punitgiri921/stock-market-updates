@@ -37,5 +37,5 @@ Provisioned manually in AWS Console:
 4. **ECR (`PROVISIONED`):** Private repository `218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest` pushed (`989.82 MB`, `ap-southeast-2`).
 5. **CloudWatch Logs (`PROVISIONED`):** Log group `/ecs/stock-market-automation` in `ap-southeast-2` (`5`-day retention, deletion protection enabled).
 6. **IAM Roles (`PROVISIONED`):** `ecsTaskExecutionRole` (`AmazonECSTaskExecutionRolePolicy`) and `StockAutomationTaskRole` (inline `StockAppScopedS3AndSns` scoped to S3 bucket + SNS topic).
-7. **ECS Fargate (`NEXT`):** Next: create cluster `stock-market-cluster` & Task Definition `stock-market-task` (`STAGE10_AWS_ENABLED=true`, `STAGE10_SNS_ENABLED=true`, `AWS_REGION=ap-southeast-2`, `AWS_S3_BUCKET=stock-market-automation-218133495149-ap-south`, `AWS_SNS_TOPIC_ARN=arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts`) and test one manual run.
+7. **ECS Fargate (`IN_PROGRESS`):** Cluster `stock-market-cluster` (`ACTIVE`) & Task Definition `stock-market-task:1` (`ACTIVE`, all 5 env vars + IAM roles + `/ecs/stock-market-automation` logging verified); queued next: launch 1 manual `Run new task` with Public IP ON.
 8. **EventBridge Scheduler (`PENDING`):** Configure 9:00 AM IST daily schedule (`cron(0 9 * * ? *)` `Asia/Kolkata` or `cron(30 3 * * ? *)` UTC).
