@@ -289,6 +289,53 @@ def _render_command_breakdown(breakdowns: list[dict[str, Any]]) -> str:
     return "".join(groups)
 
 
+def _render_reference_toggles(toggles: list[dict[str, Any]]) -> str:
+    """Render collapsible <details> explanation/reference tables inside an AWS resource step."""
+    if not toggles:
+        return ""
+    blocks: list[str] = []
+    for tog in toggles:
+        title = _esc(tog.get("title", "Reference Details"))
+        badge = tog.get("badge", "")
+        badge_html = f'<span class="aws-toggle-badge">{_esc(badge)}</span>' if badge else ""
+        plain = tog.get("plain_english", "")
+        plain_html = (
+            f'<div class="simple-callout" style="margin-bottom:0.75rem;">'
+            f'<span class="tier-label-simple">Plain English Purpose</span>'
+            f'<p>{_esc(plain)}</p></div>'
+            if plain
+            else ""
+        )
+        cols = tog.get("columns") or []
+        ths = "".join(f"<th>{_esc(c)}</th>" for c in cols)
+        trs_list: list[str] = []
+        for row in tog.get("rows") or []:
+            cells: list[str] = []
+            for idx, cell in enumerate(row):
+                if idx == 0 or idx == len(row) - 1:
+                    cells.append(f"<td><code>{_esc(cell)}</code></td>")
+                else:
+                    cells.append(f"<td>{_esc(cell)}</td>")
+            trs_list.append(f"<tr>{''.join(cells)}</tr>")
+        table_html = (
+            f'<table class="aws-toggle-table"><thead><tr>{ths}</tr></thead>'
+            f'<tbody>{"".join(trs_list)}</tbody></table>'
+            if cols
+            else ""
+        )
+        blocks.append(
+            f'<details class="aws-toggle">'
+            f'<summary class="aws-toggle-summary">'
+            f'<span class="aws-toggle-left"><span class="aws-toggle-chevron">▸</span>'
+            f'<span class="aws-toggle-title">{title}</span>{badge_html}</span>'
+            f'<span class="aws-toggle-hint">Click to expand / minimize</span>'
+            f'</summary>'
+            f'<div class="aws-toggle-body">{plain_html}{table_html}</div>'
+            f'</details>'
+        )
+    return f'<div class="aws-toggles">{"".join(blocks)}</div>'
+
+
 def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
     if not aws_data:
         return "<div class='card'><p class='muted'>Stage 10 AWS Console provisioning has not started yet.</p></div>"
@@ -363,6 +410,8 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
             else ""
         )
 
+        toggles_html = _render_reference_toggles(st.get("reference_toggles", []))
+
         notes_list = st.get("provisioning_notes", [])
         notes_html = ""
         if notes_list:
@@ -387,6 +436,7 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
                 </div>
                 {context_grid}
                 {method_block}
+                {toggles_html}
                 {notes_html}
                 {_tech_box(st['exact_configuration'], "Configuration & Status Record")}
             </div>
@@ -540,6 +590,20 @@ def render_html(state: dict[str, Any]) -> str:
         .cmd-part-snippet {{ background: #070b14; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.6rem; margin-bottom: 0.45rem; overflow-x: auto; }}
         .cmd-part-snippet code {{ background: transparent; padding: 0; color: #7dd3fc; font-size: 0.78rem; white-space: pre-wrap; word-break: break-all; }}
         .cmd-part-exp {{ font-size: 0.84rem !important; color: var(--text-secondary) !important; margin-bottom: 0 !important; line-height: 1.45; }}
+        .aws-toggles {{ display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.85rem; }}
+        .aws-toggle {{ background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }}
+        .aws-toggle[open] {{ border-color: rgba(56, 189, 248, 0.45); }}
+        .aws-toggle-summary {{ list-style: none; cursor: pointer; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; background: rgba(24, 34, 54, 0.7); }}
+        .aws-toggle-summary::-webkit-details-marker {{ display: none; }}
+        .aws-toggle-left {{ display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }}
+        .aws-toggle-chevron {{ color: var(--primary); font-size: 0.9rem; font-weight: 800; transition: transform 0.15s ease; display: inline-block; }}
+        .aws-toggle[open] .aws-toggle-chevron {{ transform: rotate(90deg); }}
+        .aws-toggle-title {{ color: var(--text-primary); font-size: 0.9rem; font-weight: 700; }}
+        .aws-toggle-badge {{ background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--primary); font-size: 0.7rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 9999px; text-transform: uppercase; }}
+        .aws-toggle-hint {{ color: var(--text-muted); font-size: 0.76rem; font-weight: 600; }}
+        .aws-toggle-body {{ padding: 0.85rem 1rem 0.5rem; border-top: 1px solid var(--border-color); }}
+        .aws-toggle-table {{ margin-bottom: 0.4rem; }}
+        .aws-toggle-table td {{ font-size: 0.84rem; }}
     </style>
 </head>
 <body>

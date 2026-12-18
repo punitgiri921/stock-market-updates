@@ -1196,7 +1196,74 @@
         "simple_purpose": "Runs Docker containers cleanly on demand without creating, patching, or paying for an always-on virtual server.",
         "real_world_example": "Media and finance companies run scheduled jobs such as generating nightly PDF statements or running browser UI checks on ECS Fargate: the container boots, runs for 2 minutes, exits cleanly, and bills only for those 120 seconds.",
         "project_use_case": "Executes your Chromium Playwright image (0.5 vCPU, 1 GB RAM, Public IP enabled for reaching rpachallenge.com without a $32/month NAT Gateway), injecting STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_S3_BUCKET, and AWS_SNS_TOPIC_ARN.",
-        "exact_configuration": "NEXT STEP — Region: ap-southeast-2 | Cluster 'stock-market-cluster' | Task Definition 'stock-market-task' (0.5 vCPU / 1 GB RAM) | Run 1 manual test task (vpc-0f8ace16c9f734b0b, Public IP = ON)",
+        "exact_configuration": "NEXT STEP — Cluster 'stock-market-cluster' (ACTIVE) -> Finish Task Definition 'stock-market-task' (0.5 vCPU / 1 GB RAM) & launch 1 manual test task (vpc-0f8ace16c9f734b0b, Public IP = ON)",
+        "provisioning_notes": [
+          "Cluster live in ap-southeast-2: 'stock-market-cluster' (status: ACTIVE | capacityProviders: FARGATE, FARGATE_SPOT).",
+          "Next: Create Task Definition 'stock-market-task' (checking 5 env vars + 3 CloudWatch log collection keys), then click Run new task."
+        ],
+        "reference_toggles": [
+          {
+            "title": "Purpose of the 5 Container Environment Variables",
+            "badge": "5 Env Vars",
+            "plain_english": "In config.json, cloud sync and SNS alerts default to OFF so local runs and tests stay safe on your PC. These 5 variables override that in memory when the cloud container starts—switching cloud features ON and telling Python which AWS bucket and alert topic to use without baking account-specific IDs into your Docker image.",
+            "columns": ["Variable", "What It Controls", "Where Used in Code"],
+            "rows": [
+              [
+                "STAGE10_AWS_ENABLED",
+                "Turns cloud sync ON so Python pulls input/expected_prices.xlsx + prior results from S3 before running, builds index.html, and uploads outputs afterward.",
+                "apply_aws_env_overrides(), main.py"
+              ],
+              [
+                "STAGE10_SNS_ENABLED",
+                "Switches notification channel from local to sns so Scenario B sends real alerts via SNS (SnsNotifier) instead of logging only locally.",
+                "config_loader.py, SnsNotifier"
+              ],
+              [
+                "AWS_REGION",
+                "Tells AWS boto3 clients to talk to Sydney (ap-southeast-2), where your resources are allowed by your Org SCP.",
+                "S3ArtifactManager, SnsNotifier"
+              ],
+              [
+                "AWS_S3_BUCKET",
+                "Target S3 bucket name for reading expected_prices.xlsx and saving results, index.html, logs, and failure PNGs.",
+                "S3ArtifactManager"
+              ],
+              [
+                "AWS_SNS_TOPIC_ARN",
+                "Exact ARN of the SNS topic that receives < $70.00 (CROSSING_BELOW) and RECOVERY emails.",
+                "SnsNotifier.send_alert()"
+              ]
+            ]
+          },
+          {
+            "title": "Purpose of the 4 Log Collection Settings",
+            "badge": "4 ECS Log Keys",
+            "plain_english": "Unlike the 5 variables above, your Python script does not read these—AWS ECS uses them itself. Because Fargate deletes the temporary container as soon as a run finishes, ECS streams every line printed to terminal into CloudWatch Logs (using ecsTaskExecutionRole) so you can still read run output later.",
+            "columns": ["Key", "Purpose", "Recommended Value"],
+            "rows": [
+              [
+                "awslogs-group",
+                "Exact CloudWatch Log Group folder that stores container terminal output.",
+                "/ecs/stock-market-automation"
+              ],
+              [
+                "awslogs-region",
+                "AWS region where that CloudWatch Log Group lives.",
+                "ap-southeast-2"
+              ],
+              [
+                "awslogs-stream-prefix",
+                "Label added at the start of each run's log stream name (ecs/<container>/<task-id>) for organization.",
+                "ecs"
+              ],
+              [
+                "awslogs-create-group",
+                "Optional setting controlling whether ECS creates a new log group (true) instead of using your existing Step 5 group (false). When Step 5 already created the group, omitting it or keeping false works cleanly.",
+                "false (or omit since Step 5 exists)"
+              ]
+            ]
+          }
+        ],
         "methods": {
           "console": {
             "when_to_use": "Clear form showing CPU/RAM sizing (~$0.05/month for 2 min/day!), logging driver, and environment variables.",
