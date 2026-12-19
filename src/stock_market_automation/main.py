@@ -111,6 +111,14 @@ class _DryRunScraper(StockMarketScraper):
             page["company"] = company_name
         return company_name
 
+    def wait_for_live_tick(
+        self,
+        page: Any,
+        *,
+        timeout_seconds: float = 6.0,
+    ) -> None:
+        return None
+
     def wait_for_update(
         self,
         page: Any,
@@ -353,7 +361,11 @@ def run_scenarios(
 
                 for code in scenario_list:
                     if code == "A" and config.scenario_a.enabled:
-                        logger.info("Starting Scenario A (readings=%d)...", config.scenario_a.readings_per_company)
+                        logger.info(
+                            "Starting Scenario A (readings=%d, max_parallel_tabs=%d)...",
+                            config.scenario_a.readings_per_company,
+                            config.scenario_a.max_parallel_tabs,
+                        )
                         kwargs: dict[str, Any] = {}
                         if sleep_override is not None:
                             kwargs["sleep_fn"] = sleep_override
@@ -363,6 +375,8 @@ def run_scenarios(
                             config=config.scenario_a,
                             scraper=scraper,
                             result_store=store,
+                            session=session,  # type: ignore[arg-type]
+                            base_url=config.application.base_url,
                             **kwargs,
                         )
                         companies_found.update(res_a.companies_found)
@@ -505,7 +519,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.check_config:
         print(
             f"Config OK: url={config.application.base_url} | "
-            f"A(readings={config.scenario_a.readings_per_company}, interval={config.scenario_a.reading_interval_seconds}s, stale_watch={config.scenario_a.stale_watch_seconds}s) | "
+            f"A(readings={config.scenario_a.readings_per_company}, interval={config.scenario_a.reading_interval_seconds}s, stale_watch={config.scenario_a.stale_watch_seconds}s, max_tabs={config.scenario_a.max_parallel_tabs}) | "
             f"B(scope={config.scenario_b.company_scope}, companies={list(config.scenario_b.companies)}, default_threshold=${config.scenario_b.default_threshold}, poll={config.scenario_b.poll_interval_seconds}s, mode={config.scenario_b.alert_mode}) | "
             f"C(equal={config.scenario_c.equal_decision}, scope={config.scenario_c.evaluation_scope}, auto_register={config.scenario_c.auto_register_unmatched})"
         )

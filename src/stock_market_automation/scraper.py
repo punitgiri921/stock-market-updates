@@ -55,6 +55,10 @@ def _local_iso_timestamp() -> str:
 class StockMarketScraper:
     """Shared scraping logic grounded in the live challenge page's DOM."""
 
+    def __init__(self) -> None:
+        # Tracks each tab's pre-Search #CurDate text so parallel Scenario A setup can wait safely.
+        self._pending_prev_ts: dict[int, str] = {}
+
     def get_company_names(self, page: Page) -> list[str]:
         """Discover all non-placeholder company names dynamically from ``select#country``."""
         try:
@@ -120,6 +124,7 @@ class StockMarketScraper:
         """Select ``company_name`` in the dropdown, click Search, and wait for DOM update."""
         option_text, option_value = self._resolve_option_value(page, company_name)
         previous_ts = self.get_last_updated_time(page)
+        self._pending_prev_ts[id(page)] = previous_ts
 
         try:
             page.select_option(DROPDOWN_SELECTOR, value=option_value)
@@ -141,18 +146,28 @@ class StockMarketScraper:
             page.wait_for_timeout(150)
 
         if wait_for_fresh_tick:
-            # GetSelectedValue() updates #result and #cnt immediately, while #CurDate
-            # retains the starter 'Oct 29, 2021' placeholder until the 3s setInterval ticks.
-            current_ts = self.get_last_updated_time(page)
-            if current_ts == previous_ts or "2021" in current_ts:
-                self.wait_for_update(
-                    page,
-                    previous_price=page.locator(PRICE_SELECTOR).first.inner_text().strip(),
-                    previous_timestamp=current_ts,
-                    timeout_seconds=fresh_tick_timeout_seconds,
-                )
+            self.wait_for_live_tick(page, timeout_seconds=fresh_tick_timeout_seconds)
 
         return option_text
+
+    def wait_for_live_tick(
+        self,
+        page: Page,
+        *,
+        timeout_seconds: float = 6.0,
+    ) -> None:
+        """Wait until ``#CurDate`` advances past the starter 2021 placeholder or prior timestamp."""
+        previous_ts = self._pending_prev_ts.pop(id(page), "")
+        current_ts = self.get_last_updated_time(page)
+        if (previous_ts and current_ts == previous_ts) or "2021" in current_ts:
+            # GetSelectedValue() updates #result and #cnt immediately, while #CurDate
+            # retains its starter/previous value until the 3s setInterval ticks.
+            self.wait_for_update(
+                page,
+                previous_price=page.locator(PRICE_SELECTOR).first.inner_text().strip(),
+                previous_timestamp=current_ts,
+                timeout_seconds=timeout_seconds,
+            )
 
     def get_stock_price(self, page: Page) -> tuple[Decimal, str, str]:
         """Read and validate the displayed stock price from ``#cnt``."""

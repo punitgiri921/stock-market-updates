@@ -50,6 +50,7 @@ class ScenarioAConfig:
     readings_per_company: int
     reading_interval_seconds: int
     stale_watch_seconds: int
+    max_parallel_tabs: int = 5
 
 
 @dataclass(frozen=True)
@@ -374,6 +375,10 @@ def load_config(config_path: str | Path = "config/config.json") -> AppConfig:
                 a_raw.get("stale_watch_seconds"), "scenario_a.stale_watch_seconds"
             )
             or 30,
+            max_parallel_tabs=_parse_positive_int(
+                a_raw.get("max_parallel_tabs", 5), "scenario_a.max_parallel_tabs"
+            )
+            or 5,
         ),
         scenario_b=_parse_scenario_b(b_raw),
         scenario_c=ScenarioCConfig(

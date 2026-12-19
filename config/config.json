@@ -9,7 +9,8 @@
     "enabled": true,
     "readings_per_company": 3,
     "reading_interval_seconds": 4,
-    "stale_watch_seconds": 30
+    "stale_watch_seconds": 30,
+    "max_parallel_tabs": 5
   },
   "scenario_b": {
     "enabled": true,

@@ -56,6 +56,7 @@ def test_load_confirmed_config():
     assert cfg.scenario_a.readings_per_company == 3
     assert cfg.scenario_a.reading_interval_seconds == 4
     assert cfg.scenario_a.stale_watch_seconds == 30
+    assert cfg.scenario_a.max_parallel_tabs == 5
     assert cfg.scenario_b.company_scope == "all_discovered"
     assert cfg.scenario_b.company == "Exenon UI Pharma"
     assert cfg.scenario_b.default_threshold == Decimal("70.00")
@@ -84,6 +85,16 @@ def test_invalid_threshold_raises_configuration_error(tmp_path: Path):
         load_config(bad_cfg)
 
 
+def test_invalid_max_parallel_tabs_raises_configuration_error(tmp_path: Path):
+    raw = json.loads(Path("config/config.json").read_text(encoding="utf-8"))
+    raw["scenario_a"]["max_parallel_tabs"] = 0
+    bad_cfg = tmp_path / "bad_tabs.json"
+    bad_cfg.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ConfigurationError):
+        load_config(bad_cfg)
+
+
 def test_invalid_company_scope_raises_configuration_error(tmp_path: Path):
     raw = json.loads(Path("config/config.json").read_text(encoding="utf-8"))
     raw["scenario_b"]["company_scope"] = "invalid_scope"
@@ -94,10 +105,30 @@ def test_invalid_company_scope_raises_configuration_error(tmp_path: Path):
         load_config(bad_cfg)
 
 
+def test_invalid_max_parallel_tabs_raises_configuration_error(tmp_path: Path):
+    raw = json.loads(Path("config/config.json").read_text(encoding="utf-8"))
+    raw["scenario_a"]["max_parallel_tabs"] = 0
+    bad_cfg = tmp_path / "bad_tabs.json"
+    bad_cfg.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ConfigurationError):
+        load_config(bad_cfg)
+
+
 def test_invalid_equal_decision_raises_configuration_error(tmp_path: Path):
     raw = json.loads(Path("config/config.json").read_text(encoding="utf-8"))
     raw["scenario_c"]["equal_decision"] = "UNKNOWN"
     bad_cfg = tmp_path / "bad_equal.json"
+    bad_cfg.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ConfigurationError):
+        load_config(bad_cfg)
+
+
+def test_invalid_max_parallel_tabs_raises_configuration_error(tmp_path: Path):
+    raw = json.loads(Path("config/config.json").read_text(encoding="utf-8"))
+    raw["scenario_a"]["max_parallel_tabs"] = 0
+    bad_cfg = tmp_path / "bad_tabs.json"
     bad_cfg.write_text(json.dumps(raw), encoding="utf-8")
 
     with pytest.raises(ConfigurationError):

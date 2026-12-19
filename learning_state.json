@@ -22,8 +22,8 @@
     },
     {
       "area": "Part A: Collecting Prices",
-      "simple_english": "Collects 3 fresh prices for every company in the dropdown, waiting 4 seconds between reads. If the page stops changing for 30 seconds, it warns 'Price is not changing' instead of saving fake repeats.",
-      "technical_details": "readings_per_company=3, reading_interval_seconds=4, stale_watch_seconds=30 -> flags Status='STALE_DATA'.",
+      "simple_english": "Opens parallel browser tabs (capped at 5 tabs at once) and collects Reading 1 across all companies together, waits 4 seconds, then Reading 2, then Reading 3. If any company stops updating for 30 seconds, it marks 'Price is not changing' safely without affecting sibling tabs.",
+      "technical_details": "readings_per_company=3, reading_interval_seconds=4, stale_watch_seconds=30, max_parallel_tabs=5 -> parallel round-robin batches in scenario_a.py.",
       "status": "CONFIRMED"
     },
     {
@@ -705,6 +705,12 @@
       "event": "Reviewed Live Alerts, Public CloudFront Link, Manual Triggers & Parallel Scenario A Design (TQ-11)",
       "simple_detail": "Verified all 3 SNS alert emails (< $70.00 threshold), confirmed read-only public visibility on CloudFront, documented 3 manual trigger & monitoring paths, and discussed Scenario A multi-tab synchronized readings vs. sequential tab trade-offs.",
       "technical_detail": "Added TQ-11 comparing scenario_a.py single-tab sequential sampling against BrowserSession multi-tab round-robin snapshots; inspected dashboard_builder.py latest_readings behavior."
+    },
+    {
+      "date": "2026-12-19",
+      "event": "Upgraded Scenario A to Parallel Multi-Tab Round-Robin (max_parallel_tabs = 5)",
+      "simple_detail": "Updated Scenario A to open parallel browser tabs (capped at 5 at a time) so Reading 1 is captured for all companies together, then Reading 2 after 4s, then Reading 3 — cutting Scenario A time roughly in half and keeping cross-company timestamps synchronized.",
+      "technical_detail": "Added ScenarioAConfig.max_parallel_tabs=5, StockMarketScraper.wait_for_live_tick(), batched _run_parallel_batch() in scenario_a.py, session pass-through in main.py; verified 76/76 offline tests and live parallel test_live_scenario_a_end_to_end."
     }
   ],
   "aws_provisioning": {

@@ -43,7 +43,7 @@ flowchart TB
     end
 
     subgraph Rules["Scenario Engines (Stages 5-7)"]
-        SA["scenario_a.py (3 Readings/Company + 30s Stale Watch)"]
+        SA["scenario_a.py (Parallel Round-Robin Readings, Max 5 Tabs + 30s Stale Watch)"]
         SC["scenario_c.py (Expected Price Join + Auto-Register Unmatched)"]
         SB["scenario_b.py (Multi-Tab 30s Poll + Per-Company Crossing/Recovery)"]
     end
@@ -105,17 +105,17 @@ flowchart TD
     DISC --> RUN_A{"Run Scenario A?"}
 
     %% Scenario A
-    RUN_A -- "Yes" --> LOOP_CO["For Each Discovered Company (Dynamic List)"]
-    LOOP_CO --> SEL_A["Select Option & Click Search (.navbar2 input[type=image])"]
-    SEL_A --> READ_LOOP["Collect Readings 1..3 (Wait >= 4s Between Readings)"]
+    RUN_A -- "Yes" --> BATCH_A["Batch Discovered Companies in Groups of max_parallel_tabs (Default: 5)"]
+    BATCH_A --> TABS_A["Open Parallel Tabs for Batch & Select Companies Together"]
+    TABS_A --> READ_LOOP["For Each Round 1..3: Read All Tabs in Batch -> Save Rows -> Shared 4s Wait"]
     READ_LOOP --> STALE{"#CurDate or #cnt Changed Within 30s?"}
-    STALE -- "No" --> FLAG_STALE["Record Status = STALE_DATA (Price Not Changing)"]
+    STALE -- "No" --> FLAG_STALE["Record Status = STALE_DATA (Isolated to That Tab)"]
     STALE -- "Yes" --> PARSE_A["Parse #cnt as Decimal & Capture #CurDate + CapturedAt"]
     FLAG_STALE --> SAVE_A["Append Row to PriceReadings & Save Workbook"]
     PARSE_A --> SAVE_A
-    SAVE_A --> MORE_R{"More Readings or Companies?"}
+    SAVE_A --> MORE_R{"More Rounds or Batches?"}
     MORE_R -- "Yes" --> READ_LOOP
-    MORE_R -- "No" --> RUN_C{"Run Scenario C?"}
+    MORE_R -- "No" --> CLOSE_A["Close Extra Batch Tabs Cleanly"] --> RUN_C{"Run Scenario C?"}
     RUN_A -- "No" --> RUN_C
 
     %% Scenario C
@@ -165,7 +165,7 @@ flowchart TD
 | Scenario / Component | Automatic Behavior When a New Company Appears in `select#country` | Action Required? |
 |---|---|---|
 | **Dropdown Discovery** (`scraper.py`) | Dynamically reads all `<option>` tags in `select#country`, ignoring only the placeholder (`value="None"`). | None (automatic). |
-| **Scenario A** (`scenario_a.py`) | Automatically loops over the new company, clicks Search, captures 3 readings (with 4s interval & 30s stale watch), and writes rows to `PriceReadings`. | None (automatic). |
+| **Scenario A** (`scenario_a.py`) | Automatically batches discovered companies up to `max_parallel_tabs = 5`, opens parallel tabs, collects synchronized Reading 1 -> Reading 2 -> Reading 3 snapshots (4s shared wait & 30s stale watch), and closes extra tabs cleanly. | None (automatic). |
 | **Scenario B** (`scenario_b.py`) | Uses dedicated per-company Playwright tabs (so independent 3s JS countdowns never reset each other). When `company_scope = "all_discovered"`, automatically opens a tab for any new company, applies any override in `company_thresholds` (or falls back to `default_threshold: $70.00`), and tracks independent `crossing_with_recovery` state per company. When `company_scope = "configured_list"`, monitors only `companies`. | None in `all_discovered` mode; optional per-company threshold override in `config/config.json`. |
 | **Scenario C** (`scenario_c.py`) | Joins by normalized company name against `config/expected_prices.xlsx`. If a new/active price is missing, records `Status = UNMATCHED` in `Decisions` (never guessing `BUY`/`SELL`) **and** when `auto_register_unmatched = true`, automatically appends a disabled placeholder row (`ExpectedPrice` blank, `Currency = USD`, `Active = FALSE`) to `ExpectedPrices` so stakeholders only fill in the price and flip `Active = TRUE`. | Fill in `ExpectedPrice` and set `Active = TRUE` in the auto-created `ExpectedPrices` row. |
 | **Malformed / Broken Page Price** | If a new option returns blank, `NaN`, or non-numeric text in `#cnt`, `price_parser.py` raises `PriceParseError`, logs the error row, and continues without crashing. | None (built-in resilience). |
@@ -179,3 +179,4 @@ flowchart TD
 | 2026-12-08 | Initial baseline architecture and `A -> C -> B` execution flow created from Stage 0 discovery and Stage 1 scaffold. | Sections 1, 2, 3 |
 | 2026-12-08 | Added automatic multi-company monitoring (per-company tab isolation + `company_scope` + `default_threshold`/`company_thresholds`) in Scenario B and automatic `UNMATCHED` placeholder registration (`auto_register_unmatched`) in Scenario C. | Sections 1, 2, 3 |
 | 2026-12-16 | Added plain-English `non_technical_flow.png` visual guide for business/non-technical readers. | Overview Header |
+| 2026-12-19 | Upgraded Scenario A to batched parallel multi-tab round-robin (`max_parallel_tabs = 5`) so Reading 1/2/3 run synchronized across companies. | Sections 1, 2, 3 |
