@@ -683,6 +683,12 @@
       "event": "Step 7 Part A & B Verified: ECS Cluster + Task Definition stock-market-task:1 ACTIVE",
       "simple_detail": "Verified your serverless ECS Cluster and Task Definition 'stock-market-task' (Revision 1) in Sydney—all 5 environment variables (including exact S3 bucket & SNS topic ARN), both IAM roles, ECR image, and CloudWatch log routing are cleanly wired and ready for tomorrow's manual Run task.",
       "technical_detail": "Verified arn:aws:ecs:ap-southeast-2:218133495149:task-definition/stock-market-task:1 (ACTIVE, FARGATE, LINUX/X86_64, cpu=1024, memory=3072, all 5 env vars exact, awslogs=/ecs/stock-market-automation); marked Step 7 IN_PROGRESS pending manual test run."
+    },
+    {
+      "date": "2026-12-19",
+      "event": "Step 7 Provisioned & First Live AWS Cloud Run Verified (CloudFront Link Now Live!)",
+      "simple_detail": "Your container ran cleanly end-to-end inside Sydney AWS ECS Fargate (exit code 0), collected 9 live readings, compared targets, emailed 3 crossing alerts via SNS, saved the Excel workbook to S3, and published your live dashboard link (https://d3djbpe280xavm.cloudfront.net/)!",
+      "technical_detail": "Task 9954b6313ebc42fdaa42f4b119fe4e0a (run-20261219T121437-61cf2f) exited 0 (~125s): A=9/9, C=3/3, B=3 cycles / 3 alerts, uploaded 4 S3 artifacts, CloudFront HTTP 200 on index.html & downloads/stock_market_results.xlsx; marked Step 7 PROVISIONED and Step 8 EventBridge Scheduler NEXT."
     }
   ],
   "aws_provisioning": {
@@ -691,13 +697,13 @@
       "AWS Account ID": "218133495149 (IAM user: punitgiri921)",
       "Active AWS Region": "ap-southeast-2 (Asia Pacific Sydney — permitted by Org SCP p-x95latq0)",
       "S3 Bucket (Step 1)": "stock-market-automation-218133495149-ap-south (PROVISIONED)",
-      "CloudFront URL (Step 2)": "https://d3djbpe280xavm.cloudfront.net (E1RMCA7Z90ITI0 | Free $0/mo | PROVISIONED)",
+      "CloudFront URL (Step 2)": "https://d3djbpe280xavm.cloudfront.net (E1RMCA7Z90ITI0 | Free $0/mo | LIVE HTTP 200)",
       "Daily Schedule": "9:00 AM IST daily -> cron(0 9 * * ? *) Asia/Kolkata (cron(30 3 * * ? *) UTC)",
-      "Alert Channel (Step 3)": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts (Email Confirmed | PROVISIONED)",
+      "Alert Channel (Step 3)": "arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts (Email Confirmed | LIVE VERIFIED)",
       "ECR Repository (Step 4)": "218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest (PROVISIONED)",
       "CloudWatch Log Group (Step 5)": "/ecs/stock-market-automation (Retention: 5 days | Deletion Protection: Enabled | PROVISIONED)",
       "IAM Roles (Step 6)": "ecsTaskExecutionRole + StockAutomationTaskRole (PROVISIONED)",
-      "ECS Cluster & Task Def (Step 7)": "stock-market-cluster + stock-market-task:1 (ACTIVE — test run queued next)",
+      "ECS Cluster & Task Def (Step 7)": "stock-market-cluster + stock-market-task:1 (Exit 0 Live Run Verified | PROVISIONED)",
       "Sydney VPC & Security Group": "vpc-0f8ace16c9f734b0b (default) | subnets ap-southeast-2a/2b/2c | sg-00c847193c4ba02d8"
     },
     "steps": [
@@ -1199,18 +1205,17 @@
         "step_no": 7,
         "service": "Amazon ECS Fargate",
         "resource_label": "Serverless Container Task Runner",
-        "status": "IN_PROGRESS",
+        "status": "PROVISIONED",
         "simple_purpose": "Runs Docker containers cleanly on demand without creating, patching, or paying for an always-on virtual server.",
         "real_world_example": "Media and finance companies run scheduled jobs such as generating nightly PDF statements or running browser UI checks on ECS Fargate: the container boots, runs for 2 minutes, exits cleanly, and bills only for those 120 seconds.",
         "project_use_case": "Executes your Chromium Playwright image (0.5 vCPU, 1 GB RAM, Public IP enabled for reaching rpachallenge.com without a $32/month NAT Gateway), injecting STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_S3_BUCKET, and AWS_SNS_TOPIC_ARN.",
-        "exact_configuration": "IN_PROGRESS: Cluster 'stock-market-cluster' (ACTIVE) | Task Definition 'stock-market-task:1' (ACTIVE, FARGATE, LINUX/X86_64, cpu=1024/memory=3072) -> Queued tomorrow: Run 1 manual test task (vpc-0f8ace16c9f734b0b, Public IP = ON)",
+        "exact_configuration": "PROVISIONED: Cluster 'stock-market-cluster' | Task Definition 'stock-market-task:1' | Live Task 9954b6313ebc42fdaa42f4b119fe4e0a (STOPPED Exit Code 0 | 4 S3 objects | CloudFront HTTP 200)",
         "provisioning_notes": [
-          "Cluster live in ap-southeast-2: 'stock-market-cluster' (status: ACTIVE | capacityProviders: FARGATE, FARGATE_SPOT).",
-          "Task Definition verified: 'stock-market-task:1' (arn:aws:ecs:ap-southeast-2:218133495149:task-definition/stock-market-task:1 | status: ACTIVE | LINUX/X86_64).",
-          "Verified container 'stock-market-bot': ECR image latest URI exact | entryPoint=null & command=null | both IAM roles exact | logDriver awslogs -> /ecs/stock-market-automation (ap-southeast-2, prefix=ecs).",
-          "Verified all 5 environment variables with zero typos: STAGE10_AWS_ENABLED=true, STAGE10_SNS_ENABLED=true, AWS_REGION=ap-southeast-2, AWS_S3_BUCKET=stock-market-automation-218133495149-ap-south, AWS_SNS_TOPIC_ARN=arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts.",
-          "Notes observed from console defaults (harmless — works as-is, optional slim-down later): CPU/Memory defaulted to 1 vCPU / 3 GB (cpu=1024, memory=3072) and port 80 mapping stayed attached; sg-00c847193c4ba02d8 blocks inbound HTTP and nothing listens on port 80.",
-          "Next (tomorrow): Launch 1 manual 'Run new task' in stock-market-cluster with Public IP = Turned ON, then verify CloudWatch Logs, SNS Email, and https://d3djbpe280xavm.cloudfront.net."
+          "Cluster & Task Definition live in ap-southeast-2: 'stock-market-cluster' + 'stock-market-task:1' (FARGATE, LINUX/X86_64, cpu=1024/memory=3072).",
+          "Live Verification Run Passed: Task 9954b6313ebc42fdaa42f4b119fe4e0a (run-20261219T121437-61cf2f) ran 17:44:37 -> 17:46:42 IST and exited cleanly with Exit Code 0.",
+          "Live CloudWatch Log Stream 'ecs/stock-market-bot/9954b6313ebc42fdaa42f4b119fe4e0a': Scenario A ok=9 failed=0 | Scenario C matched=3 | Scenario B cycles=3 alerts=3 (WEX $45.90, Exenon $65.45, Exxon $69.35).",
+          "Live S3 Bucket Verified: output/stock_market_results.xlsx (8,598 B), downloads/stock_market_results.xlsx (8,598 B), index.html (10,394 B), logs/automation.log (2,440 B).",
+          "Live CloudFront Dashboard & Download Verified: https://d3djbpe280xavm.cloudfront.net/ (HTTP 200) and https://d3djbpe280xavm.cloudfront.net/downloads/stock_market_results.xlsx (HTTP 200)."
         ],
         "reference_toggles": [
           {
@@ -1371,38 +1376,45 @@
         "step_no": 8,
         "service": "Amazon EventBridge Scheduler",
         "resource_label": "9:00 AM IST Daily Cloud Timer",
-        "status": "PENDING",
+        "status": "NEXT",
         "simple_purpose": "Managed cloud cron scheduler that triggers AWS services on exact calendar schedules automatically — even while your PC is turned off.",
         "real_world_example": "Subscription billing engines and reporting pipelines use EventBridge Scheduler to automatically start daily 9:00 AM regional syncs or midnight cleanup containers with built-in timezone support (`Asia/Kolkata`) instead of keeping a 24/7 cron server running.",
         "project_use_case": "Runs your Stock Market Automation ECS Fargate container daily at 9:00 AM IST (cron(30 3 * * ? *) UTC or 09:00 Asia/Kolkata timezone) so fresh Excel workbooks, alerts, and your CloudFront web link update before your workday begins.",
-        "exact_configuration": "Pending Step 7 — Planned: Schedule 'daily-9am-ist-stock-run' | Expression: cron(0 9 * * ? *) Timezone Asia/Kolkata (or cron(30 3 * * ? *) UTC) -> Target: ECS Fargate RunTask",
+        "exact_configuration": "FINAL STEP (NEXT) — Region: ap-southeast-2 | Schedule 'daily-9am-ist-stock-run' | Expression: cron(0 9 * * ? *) Timezone: Asia/Kolkata | Target: ECS RunTask -> stock-market-cluster / stock-market-task (Public IP ENABLED)",
         "methods": {
           "console": {
-            "when_to_use": "Visual scheduler even supports picking Timezone = Asia/Kolkata directly so you write 9:00 AM without converting UTC in your head!",
+            "when_to_use": "Visual 4-step wizard supports picking Timezone = Asia/Kolkata directly and auto-creates a least-privilege Scheduler execution IAM role!",
             "steps": [
               {
-                "action": "Open Amazon EventBridge Scheduler in Sydney and start a new schedule.",
-                "clicks": ["Search EventBridge", "Region: ap-southeast-2", "Scheduler", "Schedules", "Create schedule"]
+                "action": "Switch Console region bar to Sydney, open Amazon EventBridge Scheduler, and click Create schedule.",
+                "clicks": ["Region: Asia Pacific (Sydney) ap-southeast-2", "Search EventBridge", "Scheduler", "Schedules", "Create schedule"]
               },
               {
-                "action": "Set the daily 9:00 AM IST cron pattern and Asia/Kolkata timezone.",
+                "action": "Wizard Step 1 (Specify schedule detail): set name, 9:00 AM daily cron pattern, and Asia/Kolkata timezone.",
                 "clicks": ["Next"],
                 "values": [
                   {"label": "Schedule name", "value": "daily-9am-ist-stock-run"},
                   {"label": "Schedule pattern", "value": "Recurring -> Cron-based: 0 9 * * ? *"},
-                  {"label": "Timezone", "value": "Asia/Kolkata (IST)"},
+                  {"label": "Time zone", "value": "(UTC+05:30) Asia/Kolkata"},
                   {"label": "Flexible time window", "value": "Off"}
                 ]
               },
               {
-                "action": "Point the schedule target at your ECS Fargate task with Public IP enabled.",
-                "clicks": ["Target: Amazon ECS", "RunTask", "Create schedule"],
+                "action": "Wizard Step 2 (Select target): pick Amazon ECS RunTask and configure Fargate cluster, task definition, and Public IP networking.",
+                "clicks": ["Target: Amazon ECS", "RunTask", "Next"],
                 "values": [
                   {"label": "Cluster", "value": "stock-market-cluster"},
                   {"label": "Task definition", "value": "stock-market-task"},
                   {"label": "Launch type", "value": "FARGATE"},
-                  {"label": "Assign public IP", "value": "ENABLED"}
+                  {"label": "Subnets", "value": "Default public subnets (2a/2b/2c)"},
+                  {"label": "Security group", "value": "sg-00c847193c4ba02d8 (default)"},
+                  {"label": "Auto-assign public IP", "value": "ENABLED"}
                 ]
+              },
+              {
+                "action": "Wizard Steps 3–4 (Settings & Review): keep schedule Enabled, let AWS auto-create the new Scheduler execution role, and click Create schedule.",
+                "clicks": ["Schedule state: Enable", "Execution role: Create new role for this schedule", "Next", "Create schedule"],
+                "note": "Keep this schedule enabled for automatic 9:00 AM IST mornings, or toggle Disable anytime if you want to pause daily runs."
               }
             ]
           },
