@@ -711,6 +711,12 @@
       "event": "Upgraded Scenario A to Parallel Multi-Tab Round-Robin (max_parallel_tabs = 5)",
       "simple_detail": "Updated Scenario A to open parallel browser tabs (capped at 5 at a time) so Reading 1 is captured for all companies together, then Reading 2 after 4s, then Reading 3 — cutting Scenario A time roughly in half and keeping cross-company timestamps synchronized.",
       "technical_detail": "Added ScenarioAConfig.max_parallel_tabs=5, StockMarketScraper.wait_for_live_tick(), batched _run_parallel_batch() in scenario_a.py, session pass-through in main.py; verified 76/76 offline tests and live parallel test_live_scenario_a_end_to_end."
+    },
+    {
+      "date": "2026-12-19",
+      "event": "Added Complete Docker Build, Verify & ECR Update Guide in Step 4",
+      "simple_detail": "Added local Docker build and container check commands right before the ECR push commands in Step 4, along with plain-English build breakdowns and an expandable 'Rebuilding & Updating After Code Changes' toggle.",
+      "technical_detail": "Updated Step 4 console/cli code snippets, added Build & Verify command_breakdown cards, and added reference_toggles in learning_state.json."
     }
   ],
   "aws_provisioning": {
@@ -988,7 +994,7 @@
         ],
         "methods": {
           "console": {
-            "when_to_use": "Clean step-by-step AWS Console repository creation followed by runnable PowerShell commands and a statement-by-statement pipe breakdown.",
+            "when_to_use": "Complete end-to-end AWS Console setup + PowerShell commands to build, verify locally, and push your Docker image to ECR.",
             "steps": [
               {
                 "action": "Confirm the AWS Console top-right region selector is set to Sydney.",
@@ -1009,21 +1015,36 @@
                 ]
               },
               {
-                "action": "Open Docker Desktop on your PC, then run the 3 PowerShell commands below from your project root.",
+                "action": "Open Docker Desktop on your PC, then run the 5 PowerShell commands below (Build -> Check -> Login -> Tag -> Push) from your project root.",
                 "clicks": ["Start Docker Desktop", "Open PowerShell in Stock Market Project"],
-                "note": "Check the 'Command & Pipe Breakdown' panel below the code box to see exactly what each statement and '|' pipe does."
+                "note": "Whenever you edit Python code or config/config.json, re-run those 5 commands to ship your update to AWS ECR — your existing ECS Task Definition ('stock-market-task') picks up ':latest' automatically!"
               },
               {
                 "action": "Verify your uploaded image appears in AWS Console.",
                 "clicks": ["ECR", "Repositories", "stock-market-automation", "Images tab", "Refresh"],
-                "values": [{"label": "Expected Image tag", "value": "latest (989.82 MB)"}],
+                "values": [{"label": "Expected Image tag", "value": "latest"}],
                 "note": "Seeing 3 rows in ECR (Image Index tagged 'latest' + Linux/amd64 container image + 0.00 MB Buildx metadata) is normal Docker output."
               }
             ],
-            "code": "# Statement 1: Log Docker into Sydney ECR using a temporary password passed through '|'\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\n\n# Statement 2: Attach your AWS ECR destination address onto your local image\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\n\n# Statement 3: Upload the image layers to AWS ECR\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
+            "code": "# 1. Build (or rebuild) local Docker image from your Dockerfile in the current folder '.'\ndocker build -t stock-market-automation:latest .\n\n# 2. Verify updated config & Python package inside a temporary container\ndocker run --rm stock-market-automation:latest --check-config\n\n# 3. Log Docker into Sydney ECR using a temporary password passed through '|'\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\n\n# 4. Attach your AWS ECR destination address onto your local image\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\n\n# 5. Upload the image layers to AWS ECR\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
             "command_breakdown": [
               {
-                "title": "Statement 1 — Log Docker into AWS ECR (How the '|' Pipe Works)",
+                "title": "Build & Verify — Package & Test Local Image Before Uploading",
+                "parts": [
+                  {
+                    "role": "Command 1 (Build)",
+                    "snippet": "docker build -t stock-market-automation:latest .",
+                    "explanation": "Reads your Dockerfile in '.' (current project folder), copies src/, config/, and dependencies into a Linux image, and names it '-t stock-market-automation:latest'."
+                  },
+                  {
+                    "role": "Command 2 (Quick Test)",
+                    "snippet": "docker run --rm stock-market-automation:latest --check-config",
+                    "explanation": "Starts a quick throwaway container ('--rm' auto-deletes it afterward) and verifies your updated config & Python imports load cleanly before pushing to AWS."
+                  }
+                ]
+              },
+              {
+                "title": "Command 3 — Log Docker into AWS ECR (How the '|' Pipe Works)",
                 "parts": [
                   {
                     "role": "Before the Pipe '|'",
@@ -1043,28 +1064,28 @@
                 ]
               },
               {
-                "title": "Statements 2 & 3 — Label & Upload the Container Image",
+                "title": "Commands 4 & 5 — Label & Upload the Container Image",
                 "parts": [
                   {
-                    "role": "Statement 2 (Tag)",
+                    "role": "Command 4 (Tag)",
                     "snippet": "docker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
                     "explanation": "Sticks your full AWS ECR URL as a shipping-address label onto your existing local image without duplicating the 989.82 MB file on disk."
                   },
                   {
-                    "role": "Statement 3 (Push)",
+                    "role": "Command 5 (Push)",
                     "snippet": "docker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
-                    "explanation": "Reads that AWS address label and uploads Ubuntu, Chromium, Python, and your code layers up into your private Sydney ECR repository."
+                    "explanation": "Reads that AWS address label and uploads changed layers up into your private Sydney ECR repository (unchanged Playwright/Ubuntu base layers are skipped automatically for fast updates!)."
                   }
                 ]
               }
             ]
           },
           "cli": {
-            "when_to_use": "Standard CI/CD workflow for building and pushing containers.",
+            "when_to_use": "Standard CI/CD workflow for creating the repository (first time), building, checking, and pushing container updates.",
             "steps": [
-              "Create repo & push local stock-market-automation:latest image:"
+              "Create repo (once) + build, verify, login, tag & push stock-market-automation:latest:"
             ],
-            "code": "aws ecr create-repository --repository-name stock-market-automation --region ap-southeast-2\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"
+            "code": "aws ecr create-repository --repository-name stock-market-automation --region ap-southeast-2\ndocker build -t stock-market-automation:latest .\ndocker run --rm stock-market-automation:latest --check-config\naws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com\ndocker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest\ndocker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest"
           },
           "sdk": {
             "when_to_use": "Programmatic ECR repo provisioning via Python boto3 (docker push itself still runs via Docker CLI).",
@@ -1080,7 +1101,42 @@
             ],
             "code": "from aws_cdk import aws_ecr as ecr, aws_ecs as ecs\nrepo = ecr.Repository(self, \"AppRepo\", repository_name=\"stock-market-automation\")\n# Or ecs.ContainerImage.from_asset(\".\") builds & uploads Dockerfile automatically!"
           }
-        }
+        },
+        "reference_toggles": [
+          {
+            "title": "Rebuilding & Updating After Code Changes (Why ECS Picks Updates Automatically)",
+            "badge": "5-Step Rebuild",
+            "plain_english": "Docker images act like frozen snapshots of your code at build time. When you upgrade Python logic locally (such as parallel Scenario A) or change config/config.json, AWS ECS won't see those changes until you rebuild your image and push a fresh ':latest' snapshot to ECR. Because your Task Definition points to ':latest' and EventBridge runs stock-market-task automatically every morning, pushing ':latest' updates future runs with zero ECS or EventBridge edits—and Docker skips re-uploading the huge unchanged Ubuntu/Chromium base layers, so updates finish in seconds!",
+            "columns": ["Step", "Command / Flag", "What It Does"],
+            "rows": [
+              [
+                "1. Rebuild",
+                "docker build -t stock-market-automation:latest .",
+                "Packages latest src/ + config/ using cached Playwright layers and names the build '-t ...:latest' from folder '.'."
+              ],
+              [
+                "2. Check",
+                "docker run --rm stock-market-automation:latest --check-config",
+                "Launches a throwaway container ('--rm' auto-removes it) to prove config & imports load cleanly before uploading."
+              ],
+              [
+                "3. Login",
+                "aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com",
+                "Pipes a temporary 12-hour AWS ECR password silently into Docker."
+              ],
+              [
+                "4. Tag",
+                "docker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
+                "Labels your local rebuild with the full Sydney ECR destination address."
+              ],
+              [
+                "5. Push",
+                "docker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest",
+                "Uploads only changed code layers to ECR so ECS runs your updated code automatically next time."
+              ]
+            ]
+          }
+        ]
       },
       {
         "step_no": 5,
