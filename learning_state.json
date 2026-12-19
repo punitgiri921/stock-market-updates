@@ -466,6 +466,16 @@
       "evaluation": "Explained Together — Learned how the pipe (|) securely passes a temporary 12-hour AWS token from AWS CLI to Docker login, why docker tag attaches the AWS address label, and how docker push uploads the image layers.",
       "simple_deep_dive": "Command 1 has two parts joined by '|' (called a pipe, which feeds the output of the left command straight into the right command): (a) Before '|': 'aws ecr get-login-password' asks AWS for a secret temporary 12-hour login password for Sydney; (b) After '|': 'docker login --username AWS --password-stdin ...' logs your local Docker into your private AWS warehouse using username 'AWS' and reading that temporary password quietly from standard input instead of printing it on screen. Command 2 ('docker tag') sticks the full AWS warehouse address label onto your existing local image without copying the 989 MB file. Command 3 ('docker push') uploads the labeled container image pieces up into AWS ECR. Seeing 3 rows in ECR (Image Index tagged 'latest', the container image, and tiny 0.00 MB metadata) is normal Docker Buildx output.",
       "technical_deep_dive": "aws ecr get-login-password emits an ECR GetAuthorizationToken token on stdout; PowerShell pipe streams stdout to docker login's stdin (--password-stdin avoids shell history exposure & CVE-style argv leaks). docker tag adds an OCI reference alias pointing to image ID; docker push uploads manifest/OCI Image Index (sha256:558a0c92...) plus compressed filesystem blobs and provenance attestation."
+    },
+    {
+      "id": "TQ-11",
+      "stage": 10,
+      "status": "ANSWERED",
+      "simple_question": "In Scenario A, wouldn't it be better to open parallel browser tabs for all 3 companies and take Reading 1 across all companies together, then Reading 2 together, then Reading 3 together?",
+      "technical_context": "Comparing current sequential loop in scenario_a.py (for company -> for reading_no) against Scenario B multi-tab round-robin isolation in scenario_b.py.",
+      "evaluation": "Great Architect Insight — Opening parallel tabs and capturing Reading 1/2/3 across all companies together eliminates time skew between stocks (~15s faster for 3 companies) just like Scenario B does, with a memory trade-off if a site ever had 30+ companies.",
+      "simple_deep_dive": "Yes! Taking Reading 1 for all 3 companies at ~12:14:44, then waiting 4 seconds and taking Reading 2 for all 3 together, gives synchronized timestamps and cuts runtime roughly in half—just like Scenario B already does with 3 separate tabs! Currently Scenario A goes one company at a time inside 1 browser tab so memory stays tiny even if a dropdown had 50 companies, whereas parallel tabs work great when the company count is small (like 3–5).",
+      "technical_deep_dive": "scenario_a.py loops outer-company / inner-reading inside one Page (~27s wall clock). Switching to Scenario B's BrowserSession.new_page() pattern (capped by max_parallel_tabs) synchronizes snapshot epochs across companies in ~11-12s while preserving independent client-side counters."
     }
   ],
   "failure_scenarios": [
@@ -689,6 +699,12 @@
       "event": "Step 7 Provisioned & First Live AWS Cloud Run Verified (CloudFront Link Now Live!)",
       "simple_detail": "Your container ran cleanly end-to-end inside Sydney AWS ECS Fargate (exit code 0), collected 9 live readings, compared targets, emailed 3 crossing alerts via SNS, saved the Excel workbook to S3, and published your live dashboard link (https://d3djbpe280xavm.cloudfront.net/)!",
       "technical_detail": "Task 9954b6313ebc42fdaa42f4b119fe4e0a (run-20261219T121437-61cf2f) exited 0 (~125s): A=9/9, C=3/3, B=3 cycles / 3 alerts, uploaded 4 S3 artifacts, CloudFront HTTP 200 on index.html & downloads/stock_market_results.xlsx; marked Step 7 PROVISIONED and Step 8 EventBridge Scheduler NEXT."
+    },
+    {
+      "date": "2026-12-19",
+      "event": "Reviewed Live Alerts, Public CloudFront Link, Manual Triggers & Parallel Scenario A Design (TQ-11)",
+      "simple_detail": "Verified all 3 SNS alert emails (< $70.00 threshold), confirmed read-only public visibility on CloudFront, documented 3 manual trigger & monitoring paths, and discussed Scenario A multi-tab synchronized readings vs. sequential tab trade-offs.",
+      "technical_detail": "Added TQ-11 comparing scenario_a.py single-tab sequential sampling against BrowserSession multi-tab round-robin snapshots; inspected dashboard_builder.py latest_readings behavior."
     }
   ],
   "aws_provisioning": {
