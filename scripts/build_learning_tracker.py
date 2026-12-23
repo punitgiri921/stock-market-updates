@@ -289,6 +289,29 @@ def _render_command_breakdown(breakdowns: list[dict[str, Any]]) -> str:
     return "".join(groups)
 
 
+def _render_visual_diagram(diagram: dict[str, Any] | None) -> str:
+    """Render an optional reference image/diagram card inside an AWS resource step."""
+    if not diagram or not diagram.get("src"):
+        return ""
+    title = diagram.get("title", "Visual Flow Reference")
+    src = diagram["src"]
+    alt = diagram.get("alt", title)
+    caption = diagram.get("caption", "")
+    caption_html = f'<p class="step-note" style="margin-top:0.55rem;">{_esc(caption)}</p>' if caption else ""
+    return (
+        f'<div class="visual-diagram-card">'
+        f'<div class="visual-diagram-head">'
+        f'<span class="tier-label-simple" style="margin-bottom:0;">Visual Flow Reference</span>'
+        f'<span class="visual-diagram-title">{_esc(title)}</span>'
+        f'</div>'
+        f'<div class="visual-diagram-frame">'
+        f'<img src="{_esc(src)}" alt="{_esc(alt)}" />'
+        f'</div>'
+        f'{caption_html}'
+        f'</div>'
+    )
+
+
 def _render_reference_toggles(toggles: list[dict[str, Any]]) -> str:
     """Render collapsible <details> explanation/reference tables inside an AWS resource step."""
     if not toggles:
@@ -308,12 +331,17 @@ def _render_reference_toggles(toggles: list[dict[str, Any]]) -> str:
         )
         cols = tog.get("columns") or []
         ths = "".join(f"<th>{_esc(c)}</th>" for c in cols)
+        code_cols = tog.get("code_columns")
         trs_list: list[str] = []
         for row in tog.get("rows") or []:
             cells: list[str] = []
+            active_code_cols = set(code_cols) if code_cols is not None else {0, len(row) - 1}
             for idx, cell in enumerate(row):
-                if idx == 0 or idx == len(row) - 1:
-                    cells.append(f"<td><code>{_esc(cell)}</code></td>")
+                if idx in active_code_cols:
+                    if code_cols is not None:
+                        cells.append(f"<td><strong>{_esc(cell)}</strong></td>")
+                    else:
+                        cells.append(f"<td><code>{_esc(cell)}</code></td>")
                 else:
                     cells.append(f"<td>{_esc(cell)}</td>")
             trs_list.append(f"<tr>{''.join(cells)}</tr>")
@@ -323,14 +351,28 @@ def _render_reference_toggles(toggles: list[dict[str, Any]]) -> str:
             if cols
             else ""
         )
+        bullets = tog.get("bullets") or []
+        bullets_html = ""
+        if bullets:
+            items: list[str] = []
+            for b in bullets:
+                if isinstance(b, dict):
+                    lead = b.get("lead", "")
+                    body = b.get("body", "")
+                    lead_part = f"<strong>{_esc(lead)}</strong> " if lead else ""
+                    items.append(f"<li>{lead_part}{_esc(body)}</li>")
+                else:
+                    items.append(f"<li>{_esc(b)}</li>")
+            bullets_html = f'<ul class="aws-toggle-bullets">{"".join(items)}</ul>'
+        open_attr = " open" if tog.get("default_open") else ""
         blocks.append(
-            f'<details class="aws-toggle">'
+            f'<details class="aws-toggle"{open_attr}>'
             f'<summary class="aws-toggle-summary">'
             f'<span class="aws-toggle-left"><span class="aws-toggle-chevron">▸</span>'
             f'<span class="aws-toggle-title">{title}</span>{badge_html}</span>'
             f'<span class="aws-toggle-hint">Click to expand / minimize</span>'
             f'</summary>'
-            f'<div class="aws-toggle-body">{plain_html}{table_html}</div>'
+            f'<div class="aws-toggle-body">{plain_html}{table_html}{bullets_html}</div>'
             f'</details>'
         )
     return f'<div class="aws-toggles">{"".join(blocks)}</div>'
@@ -410,6 +452,8 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
             else ""
         )
 
+        visual_html = _render_visual_diagram(st.get("visual_diagram"))
+        concept_guides_html = _render_reference_toggles(st.get("concept_guides", []))
         toggles_html = _render_reference_toggles(st.get("reference_toggles", []))
 
         notes_list = st.get("provisioning_notes", [])
@@ -442,6 +486,8 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
                         <p>{_esc(st['simple_purpose'])}</p>
                     </div>
                     {context_grid}
+                    {visual_html}
+                    {concept_guides_html}
                     {method_block}
                     {toggles_html}
                     {notes_html}
@@ -615,6 +661,13 @@ def render_html(state: dict[str, Any]) -> str:
         .aws-toggle-body {{ padding: 0.85rem 1rem 0.5rem; border-top: 1px solid var(--border-color); }}
         .aws-toggle-table {{ margin-bottom: 0.4rem; }}
         .aws-toggle-table td {{ font-size: 0.84rem; }}
+        .aws-toggle-bullets {{ padding-left: 1.25rem; margin-top: 0.35rem; margin-bottom: 0.45rem; color: var(--text-secondary); font-size: 0.88rem; }}
+        .aws-toggle-bullets li {{ margin-bottom: 0.45rem; line-height: 1.5; }}
+        .visual-diagram-card {{ background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }}
+        .visual-diagram-head {{ display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.65rem; }}
+        .visual-diagram-title {{ font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }}
+        .visual-diagram-frame {{ background: #ffffff; border-radius: 8px; padding: 0.4rem; border: 1px solid var(--border-color); }}
+        .visual-diagram-frame img {{ width: 100%; height: auto; display: block; border-radius: 6px; }}
         .aws-step-card {{ padding: 0; overflow: hidden; }}
         .aws-step-card[open] {{ border-color: rgba(56, 189, 248, 0.38); }}
         .aws-step-summary {{ list-style: none; cursor: pointer; padding: 1.05rem 1.4rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }}
@@ -635,7 +688,7 @@ def render_html(state: dict[str, Any]) -> str:
                 <p class="subtitle">{_esc(state.get('project_subtitle', ''))}</p>
             </div>
             <div class="header-badges">
-                <span class="badge badge-done">Saved Locally Only</span>
+                <span class="badge badge-done">Synced with GitHub (index.html)</span>
                 <span class="badge badge-progress">{_esc(state['stage_gate_status']['current_step'])}</span>
             </div>
         </div>

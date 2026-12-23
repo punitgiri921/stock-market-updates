@@ -52,8 +52,8 @@
     },
     {
       "area": "Cloud (AWS) & Learning Files",
-      "simple_english": "We build and test everything safely on your computer first, then optionally move it to AWS with a viewable webpage. Your HTML learning guide stays on your computer only while code and progress sync to GitHub.",
-      "technical_details": "Stages 1-9 local first; Stage 10 AWS (ECS/Lambda + EventBridge + S3 + SNS). *.html is in .gitignore; learning_state.json + scripts/ are committed to GitHub.",
+      "simple_english": "We build and test everything safely on your computer first, then optionally move it to AWS with a viewable webpage. Your main learning guide (index.html), diagrams, code, and progress sync to GitHub (ready for GitHub Pages), while local duplicate/runtime HTML outputs stay on your PC.",
+      "technical_details": "Stages 1-9 local first; Stage 10 AWS (ECS + EventBridge + S3 + SNS). .gitignore ignores *.html except !/index.html; learning_state.json, scripts/, docs/*.jpg, and index.html commit to GitHub.",
       "status": "CONFIRMED"
     }
   ],
@@ -717,6 +717,24 @@
       "event": "Added Complete Docker Build, Verify & ECR Update Guide in Step 4",
       "simple_detail": "Added local Docker build and container check commands right before the ECR push commands in Step 4, along with plain-English build breakdowns and an expandable 'Rebuilding & Updating After Code Changes' toggle.",
       "technical_detail": "Updated Step 4 console/cli code snippets, added Build & Verify command_breakdown cards, and added reference_toggles in learning_state.json."
+    },
+    {
+      "date": "2026-12-21",
+      "event": "Added Step 6 IAM Project Flow Diagram & Textual IAM Building Blocks / Lifecycle Guide",
+      "simple_detail": "Added the white-background AWS IAM Roles Project Flow visual diagram inside Step 6 as-is, and integrated Core IAM Building Blocks and the 4-step Policy Attachment Flow (Lifecycle) purely in textual format showing how all three connect together.",
+      "technical_detail": "Saved docs/iam_roles_project_flow.jpg, added visual_diagram + concept_guides schema to Step 6 in learning_state.json, and added _render_visual_diagram() + enhanced _render_reference_toggles() in scripts/build_learning_tracker.py."
+    },
+    {
+      "date": "2026-12-21",
+      "event": "Added Docker & Amazon ECR End-to-End Flow Diagram in Step 4",
+      "simple_detail": "Added the visual reference diagram showing Dockerfile -> Docker Image -> Amazon ECR -> Amazon ECS / AWS Fargate (plus key Docker vs Image vs Container terms and S3 context) directly inside Step 4 (Amazon ECR) right before the build and push commands.",
+      "technical_detail": "Saved docs/aws_s3_docker_ecr_flow.jpg and added visual_diagram metadata to Step 4 in learning_state.json."
+    },
+    {
+      "date": "2026-12-23",
+      "event": "Verified Zero Secrets & Enabled GitHub Tracking for Root index.html",
+      "simple_detail": "Scanned index.html and confirmed zero AWS access keys, passwords, API tokens, or personal email addresses appear inside it. Enabled tracking for root index.html (while keeping stock_market_learning_tracker.html and data/output/dashboard.html ignored locally) so you can view or share the tracker on GitHub Pages.",
+      "technical_detail": "Added !/index.html after *.html in .gitignore; updated AGENTS.md, learning-coaching-rule.md, build_learning_tracker.py badge, and committed docs/aws_s3_docker_ecr_flow.jpg + docs/iam_roles_project_flow.jpg alongside index.html."
     }
   ],
   "aws_provisioning": {
@@ -986,6 +1004,12 @@
         "real_world_example": "Software teams at SaaS companies build Docker images inside GitHub Actions and push them to private Amazon ECR repositories (`:latest`, `:v1.4`) so production servers download exact, tested environments rather than installing packages on live servers.",
         "project_use_case": "Holds the Ubuntu + Playwright Chromium + Python 3.11 + boto3 Docker image we built from your Dockerfile so ECS Fargate runs identical code locally and in the cloud.",
         "exact_configuration": "PROVISIONED: 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest | Region: ap-southeast-2 | Image Index: 989.82 MB (sha256:558a0c92...)",
+        "visual_diagram": {
+          "title": "Docker in AWS — Key Terms & End-to-End ECR Flow (Plus S3 Overview)",
+          "src": "docs/aws_s3_docker_ecr_flow.jpg",
+          "alt": "Visual guide showing (1-3) Amazon S3 introduction, CloudFront static website hosting, and Bucket Policy, plus (4-7) Docker Key Terms (Dockerfile, Docker Image, Docker Container), Docker in AWS End-to-End Flow (Application -> Dockerfile -> Docker Build -> Docker Image -> Amazon ECR -> Amazon ECS or AWS Fargate), AWS Services comparison, Why Use Docker, and Why We Need an Image.",
+          "caption": "End-to-End Flow Reference (placed before the Docker & ECR commands below): Explains Dockerfile (blueprint) -> Docker Image (template) -> Docker Container (running instance), why images guarantee consistency, and how Amazon ECR stores your image for Amazon ECS / AWS Fargate."
+        },
         "provisioning_notes": [
           "Repository created: stock-market-automation (Private) in Asia Pacific (Sydney) ap-southeast-2.",
           "Image URI verified in ECR: 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest.",
@@ -1212,6 +1236,106 @@
         "real_world_example": "In enterprise AWS architectures, a billing microservice is assigned an IAM Role that allows reading invoices from one specific S3 bucket only (denying access to HR databases or user accounts) using short-lived credentials rotated automatically by AWS.",
         "project_use_case": "Provides two global IAM roles: (1) ecsTaskExecutionRole (lets ECS pull your ECR image & write logs to CloudWatch) and (2) StockAutomationTaskRole (lets Python boto3 read/write ONLY your S3 bucket and publish ONLY to your SNS topic).",
         "exact_configuration": "PROVISIONED: ecsTaskExecutionRole (AmazonECSTaskExecutionRolePolicy) + StockAutomationTaskRole (inline StockAppScopedS3AndSns) | Trust: ecs-tasks.amazonaws.com",
+        "visual_diagram": {
+          "title": "Project Flow: AWS IAM Roles, Policies & Interactions (Simplified)",
+          "src": "docs/iam_roles_project_flow.jpg",
+          "alt": "Project Flow: AWS IAM Roles, Policies and Interactions (Simplified) — You (Dev/CI/CD) deploy/run ECS Task with 2 IAM roles; Amazon ECS uses ecsTaskExecutionRole (Role 1) to pull container image from ECR and write container logs to CloudWatch; Python app inside container uses StockAutomationTaskRole (Role 2) to read/write S3 and publish alerts to SNS; includes Trust Policy (ecs-tasks.amazonaws.com, Action: sts:AssumeRole), Permissions table, Policy Types, and 5-step End-to-End Flow.",
+          "caption": "Project Flow Diagram (kept as-is): Shows who talks to whom at runtime — ECS uses ecsTaskExecutionRole (Role 1) to start the container, and your Python app uses StockAutomationTaskRole (Role 2) to read/write S3 and publish to SNS."
+        },
+        "concept_guides": [
+          {
+            "title": "Core IAM Building Blocks (Textual Guide)",
+            "badge": "4 Core Concepts",
+            "default_open": true,
+            "plain_english": "Every AWS permission setup is built from four foundational pieces: Principal (who asks), IAM Role (the badge), Policy (the JSON rulebook), and Temporary Credentials (short-lived keys). Here is each building block in text and where it appears in the flow diagram above:",
+            "columns": ["Building Block", "Definition (Textual Breakdown)", "Policy Sub-Types / Examples", "How It Relates to the Flow Image Above"],
+            "code_columns": [0],
+            "rows": [
+              [
+                "Principal",
+                "The identity that makes a request (e.g., ECS task, user, app).",
+                "In this project: You (Dev / CI/CD) deploy the task, and Amazon ECS (ecs-tasks.amazonaws.com) + your running Python container act as runtime Principals.",
+                "Shown on the left & center of the diagram: You trigger Step 1, and Amazon ECS / your Python app make requests to ECR, CloudWatch, S3, and SNS."
+              ],
+              [
+                "IAM Role",
+                "An AWS identity with permissions (assumed by a service like ECS).",
+                "Protected by a Trust Policy specifying who can assume it (Trusted entity: ecs-tasks.amazonaws.com, Action: sts:AssumeRole).",
+                "Shown as the two hard-hat role boxes in the diagram: ecsTaskExecutionRole (Role 1) and StockAutomationTaskRole (Role 2), governed by Box 1 (Trust)."
+              ],
+              [
+                "Policy",
+                "A JSON document that defines allowed/denied actions on resources.",
+                "1) AWS Managed Policy — AWS-provided (e.g., CloudWatchAgentServerPolicy; or AmazonECSTaskExecutionRolePolicy used here). 2) Customer Managed Policy — You create and reuse (e.g., ECRPullPolicy; or S3AccessPolicy in the simplified diagram). 3) Inline Policy — Embedded directly in a single role for small, role-specific rules (e.g., SNSPublishPolicy in the diagram; StockAppScopedS3AndSns in our live AWS account).",
+                "Shown in Box 2 (Permissions) and Box 3 (Policy Types): Policies are the rules attached to Role 1 and Role 2 that draw the permission arrows to ECR, CloudWatch, S3, and SNS."
+              ],
+              [
+                "Temporary Credentials",
+                "Short-lived access (Access Key, Secret Key, Session Token) automatically given to the role when assumed.",
+                "Issued and rotated automatically by AWS STS — zero long-lived passwords or Access Keys stored inside Docker or .env.",
+                "Generated automatically during End-to-End Flow Steps 2 and 4 whenever ECS assumes ecsTaskExecutionRole or StockAutomationTaskRole at runtime."
+              ]
+            ]
+          },
+          {
+            "title": "Policy Attachment Flow (Lifecycle — Textual Guide)",
+            "badge": "4 Setup Steps",
+            "default_open": true,
+            "plain_english": "While the Project Flow image above shows what happens at runtime when your task executes, the Policy Attachment Flow (Lifecycle) explains the 4 exact build-time steps that connect the Core IAM Building Blocks before any task can run:",
+            "columns": ["Lifecycle Step", "Build-Time Action", "Which Building Block It Creates / Wires", "How It Enables the Runtime Flow Image Above"],
+            "code_columns": [0],
+            "rows": [
+              [
+                "1. Create IAM Role",
+                "Create IAM Role (e.g., ECS Execution Role: ecsTaskExecutionRole, and Application Task Role: StockAutomationTaskRole).",
+                "Creates the IAM Role identity and attaches its Trust Policy (allowing Principal ecs-tasks.amazonaws.com via sts:AssumeRole).",
+                "Creates the two Role boxes and Box 1 (Trust) in the flow image so ECS is legally permitted to assume them later."
+              ],
+              [
+                "2. Create or choose policies",
+                "Create or choose policies (AWS Managed / Customer Managed / Inline).",
+                "Creates or picks the Policy JSON documents (AmazonECSTaskExecutionRolePolicy for Role 1; S3 read/write + SNS publish for Role 2).",
+                "Populates Box 2 (Permissions) and Box 3 (Policy Types) in the flow image with exact Allowed actions and resources."
+              ],
+              [
+                "3. Attach policy(ies) to the role",
+                "Attach policy(ies) to the role (1 or more, as needed).",
+                "Links each Policy to its IAM Role (e.g., 1 AWS Managed policy on Role 1; S3 + SNS permissions on Role 2).",
+                "Enables the right-hand arrows in the flow image: Role 1 -> Amazon ECR & Amazon CloudWatch; Role 2 -> Amazon S3 & Amazon SNS."
+              ],
+              [
+                "4. Reference the role in ECS task definition",
+                "Reference the role in ECS task definition (so ECS can assume it at runtime).",
+                "Connects the assembled IAM Roles back to the ECS Principal (in Step 7: Task execution role = Role 1, Task role = Role 2) so Temporary Credentials flow automatically at runtime.",
+                "Connects End-to-End Flow Steps 1 -> 2 -> 4: deploying/running the ECS task triggers ECS to assume Role 1 (startup) and hand Role 2's temporary credentials to your Python container (S3 + SNS)."
+              ]
+            ]
+          },
+          {
+            "title": "How All Three Connect Together (Building Blocks -> Lifecycle -> Project Flow)",
+            "badge": "Big Picture",
+            "default_open": true,
+            "plain_english": "Anyone reading Step 6 can connect all three pieces in one mental chain: Core IAM Building Blocks define the 4 security ingredients -> Policy Attachment Lifecycle shows the 4 setup steps you follow in AWS -> Project Flow Diagram shows those exact roles and policies working live at runtime.",
+            "bullets": [
+              {
+                "lead": "1. Ingredients (Core IAM Building Blocks):",
+                "body": "You need a Principal (who makes requests), an IAM Role (the badge they wear), Policies (AWS Managed, Customer Managed, or Inline JSON rules defining what the badge allows), and Temporary Credentials (short-lived keys issued automatically when assumed)."
+              },
+              {
+                "lead": "2. Setup Sequence (Policy Attachment Flow / Lifecycle):",
+                "body": "To put those ingredients together, you (1) Create IAM Roles -> (2) Create or choose Policies -> (3) Attach those Policies to each Role -> (4) Reference both Roles inside your ECS Task Definition."
+              },
+              {
+                "lead": "3. Runtime Execution (Project Flow Diagram Above):",
+                "body": "Once referenced in ECS, deploying/running the task sets the 5-step runtime flow in motion: (1) You deploy/run the ECS task -> (2) Amazon ECS assumes ecsTaskExecutionRole using its Trust Policy (ecs-tasks.amazonaws.com / sts:AssumeRole) -> (3) ECS uses Role 1's AWS Managed Policy (AmazonECSTaskExecutionRolePolicy) to pull the container image from ECR and write logs to CloudWatch -> (4) Your container starts and your Python app receives Temporary Credentials for StockAutomationTaskRole -> (5) Your app uses Role 2's scoped permissions to read/write Excel & HTML in Amazon S3 and publish alerts to Amazon SNS."
+              },
+              {
+                "lead": "4. Diagram Policy Names vs. Our Actual Provisioned Policy:",
+                "body": "In the simplified flow image, Role 2 illustrates S3 and SNS separately as Customer Managed ('S3AccessPolicy') + Inline ('SNSPublishPolicy') to demonstrate both policy types. In our live AWS Console steps below, we combined those exact least-privilege permissions (s3:ListBucket, s3:GetObject, s3:PutObject, and sns:Publish) into one inline policy named 'StockAppScopedS3AndSns' inside StockAutomationTaskRole — both patterns follow the exact same lifecycle and grant identical least-privilege access."
+              }
+            ]
+          }
+        ],
         "provisioning_notes": [
           "Role 1 verified: ecsTaskExecutionRole (Trusted entity: ecs-tasks.amazonaws.com | Managed Policy: AmazonECSTaskExecutionRolePolicy).",
           "Role 2 verified: StockAutomationTaskRole (Trusted entity: ecs-tasks.amazonaws.com | Inline Policy: StockAppScopedS3AndSns).",

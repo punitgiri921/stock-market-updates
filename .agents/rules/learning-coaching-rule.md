@@ -60,7 +60,7 @@ Always explain:
 
 ## 6. HTML Learning Tracker & State Sync Rule
 
-Maintain project learning state in `learning_state.json` (committed to Git) and regenerate local HTML trackers (`stock_market_learning_tracker.html` and `index.html`, ignored via `*.html` in `.gitignore`) via `scripts/build_learning_tracker.py` whenever:
+Maintain project learning state in `learning_state.json` (committed to Git) and regenerate HTML trackers (`stock_market_learning_tracker.html` kept local-only via `*.html` + `!/index.html` in `.gitignore`, and `index.html` tracked on `main` alongside `data/output/*.html` kept local-only) via `scripts/build_learning_tracker.py` whenever:
 - a stage starts or finishes
 - a requirement or flow changes
 - a new discovery or edge case is found

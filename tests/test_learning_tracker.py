@@ -54,4 +54,10 @@ def test_build_trackers_creates_both_html_files(tmp_path: Path):
     assert "aws-step-card" in content
     assert "aws-toggle-all-btn" in content
     assert "STAGE10_AWS_ENABLED" in content
+    assert "docs/iam_roles_project_flow.jpg" in content
+    assert "docs/aws_s3_docker_ecr_flow.jpg" in content
+    assert "Core IAM Building Blocks (Textual Guide)" in content
+    assert "Policy Attachment Flow (Lifecycle" in content
+    assert "How All Three Connect Together" in content
+    assert content.count("<img ") == 3  # scenarios_visual_guide.png + aws_s3_docker_ecr_flow.jpg + iam_roles_project_flow.jpg
     assert render_html(json.loads(state_path.read_text(encoding="utf-8"))) == content
