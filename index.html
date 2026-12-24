@@ -765,6 +765,7 @@ flowchart LR
                 </div>
                 <p class="question-text">In Part B, Exenon starts at $78 and drops about $5.50 every 30 seconds. Why would clicking the Search icon every 30 seconds stop our &#x27;below $70&#x27; alert from EVER triggering?</p>
                 <p class='muted'>Waiting for your answer in chat — explain it in your own plain words!</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to GetSelectedValue() on .navbar2 input[type=image] vs the 3s window.setInterval timer in #cnt.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-01')">
                     Show Answer &amp; Explanation
@@ -779,6 +780,7 @@ flowchart LR
                 </div>
                 <p class="question-text">Why do we ignore extra spaces and dots when matching company names to your Excel sheet, yet keep the original spelling when saving the final report?</p>
                 <p class='muted'>Waiting for your answer in chat — explain it in your own plain words!</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to normalize_company_name() in config_loader.py and HTML &lt;option&gt; text &#x27;Exenon UI  Pharma.&#x27;.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-02')">
                     Show Answer &amp; Explanation
@@ -793,6 +795,7 @@ flowchart LR
                 </div>
                 <p class="question-text">When we ran our live page inspection right after opening the site, the clock showed &#x27;Oct 29, 2021&#x27; for a moment before updating. What happens if Stage 3 reads the price immediately without waiting?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Partially Correct — You nailed the key fact that clicking Search is required to load the selected company&#x27;s price. In addition, the 3s page timer updates the starter 2021 clock separately, so Stage 3 clicks Search AND waits for a live clock tick.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to initial static HTML in #cnt (&#x27;70.65&#x27;) and #CurDate (&#x27;Oct 29, 2021 4:52:44 PM EST&#x27;) before GetSelectedValue() and the 3s setInterval tick.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-03')">
                     Show Answer &amp; Explanation
@@ -807,6 +810,7 @@ flowchart LR
                 </div>
                 <p class="question-text">Suppose the webpage glitches and shows two numbers side-by-side like &#x27;0.28 0.41%&#x27; or &#x27;NaN&#x27;. Why is it safer for our price-reader to reject that reading instead of trying to guess a number out of it?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Reviewed Together — Explained why guessing &#x27;0.28&#x27; from broken/percentage text would trigger false &lt;$70 alerts and bad BUY decisions, so strict rejection protects downstream rules.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to strict regex validation and Decimal.is_finite() in price_parser.py.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-04')">
                     Show Answer &amp; Explanation
@@ -821,6 +825,7 @@ flowchart LR
                 </div>
                 <p class="question-text">When a brand-new company appears on the website and gets auto-added to your target-price Excel sheet, why do we leave its target price blank and set Active = FALSE instead of filling in $70.00 automatically?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Correct — You hit the exact reason: guessing a target price would create false BUY or SELL decisions. Leaving it blank with Active = FALSE keeps it UNMATCHED until a human sets the real target.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to register_unmatched_company() in excel_handler.py and AC-13 (missing expected price).</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-05')">
                     Show Answer &amp; Explanation
@@ -835,6 +840,7 @@ flowchart LR
                 </div>
                 <p class="question-text">In Part A, why do we save each price reading into Excel right away instead of waiting until all 9 readings finish?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Correct — Saving immediately prevents losing readings already collected in memory if the program or network crashes partway through.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to incremental result_store.append_price_reading(row) inside run_scenario_a().</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-06')">
                     Show Answer &amp; Explanation
@@ -849,6 +855,7 @@ flowchart LR
                 </div>
                 <p class="question-text">In Part B, why do we open one separate browser tab for each monitored company instead of switching companies inside a single tab every 30 seconds?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Partially Correct — Great real-world thinking: live stocks move in parallel, not one at a time. On this challenge page specifically, clicking Search also resets the single shared JS counter back to $78/$47/$81, so separate tabs prevent companies from resetting each other.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to multi-tab isolation in run_scenario_b() vs GetSelectedValue() counter reset.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-07')">
                     Show Answer &amp; Explanation
@@ -863,6 +870,7 @@ flowchart LR
                 </div>
                 <p class="question-text">Suppose your Excel target price for a company is in Euros (EUR), while the website shows US Dollars (USD). Why did we stop with a currency mismatch note instead of comparing 68 against 75 anyway?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Reviewed Together — Explained why comparing raw numbers across EUR and USD without conversion produces false BUY/SELL decisions.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to currency mismatch guard in scenario_c.py.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-08')">
                     Show Answer &amp; Explanation
@@ -877,6 +885,7 @@ flowchart LR
                 </div>
                 <p class="question-text">Why does our orchestrator retry automatically if the website times out, yet stop right away without retrying if the Excel file is locked open?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Correct — Website timeouts are often temporary internet or server hiccups that clear up on a retry, whereas an open Excel file requires a person to close it manually.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Related to retry handling in main.py (NavigationError/SelectorError vs ExcelIOError).</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-09')">
                     Show Answer &amp; Explanation
@@ -891,6 +900,7 @@ flowchart LR
                 </div>
                 <p class="question-text">In Step 4 (Amazon ECR), what do the 3 PowerShell commands do — especially what happens BEFORE the pipe (|) vs AFTER the pipe (|)?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Explained Together — Learned how the pipe (|) securely passes a temporary 12-hour AWS token from AWS CLI to Docker login, why docker tag attaches the AWS address label, and how docker push uploads the image layers.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">aws ecr get-login-password | docker login --username AWS --password-stdin ..., docker tag ..., and docker push ...</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-10')">
                     Show Answer &amp; Explanation
@@ -905,6 +915,7 @@ flowchart LR
                 </div>
                 <p class="question-text">In Scenario A, wouldn&#x27;t it be better to open parallel browser tabs for all 3 companies and take Reading 1 across all companies together, then Reading 2 together, then Reading 3 together?</p>
                 <p><strong>Your Answer &amp; Feedback:</strong> Great Architect Insight — Opening parallel tabs and capturing Reading 1/2/3 across all companies together eliminates time skew between stocks (~15s faster for 3 companies) just like Scenario B does, with a memory trade-off if a site ever had 30+ companies.</p>
+                
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Comparing current sequential loop in scenario_a.py (for company -&gt; for reading_no) against Scenario B multi-tab round-robin isolation in scenario_b.py.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-11')">
                     Show Answer &amp; Explanation
@@ -918,7 +929,8 @@ flowchart LR
                     <span class="badge badge-done">ANSWERED</span>
                 </div>
                 <p class="question-text">How do the AWS services I created (IAM roles, Fargate, S3, CloudWatch and the rest) interact with each other?</p>
-                <p><strong>Your Answer &amp; Feedback:</strong> Architecture walkthrough: asked by you, answered with a diagram in chat.</p>
+                <p><strong>Your Answer &amp; Feedback:</strong> Architecture walkthrough: asked by you, answered with the architecture diagram shown below.</p>
+                <div class="visual-diagram-card"><div class="visual-diagram-head"><span class="tier-label-simple" style="margin-bottom:0;">Visual Flow Reference</span><span class="visual-diagram-title">How the AWS Services Work Together (Full Project Architecture)</span></div><div class="visual-diagram-frame" style="max-width:560px; margin:0 auto;"><img src="docs/aws_architecture_flow.png" alt="Architecture diagram: a Fargate task holds two IAM roles. ecsTaskExecutionRole connects to ECR and CloudWatch. StockAutomationTaskRole connects to S3 and SNS. S3 feeds CloudFront and the web browser, SNS feeds email, and the EventBridge timer is not built yet." /></div><p class="step-note" style="margin-top:0.55rem;">Fargate does the work in the middle. One IAM role lets AWS fetch the Docker image and save logs; the other lets your Python code use S3 and SNS. Dashed means not built yet.</p></div>
                 <div class="tech-box"><div class="tech-label">Technical Reference (Optional)</div><div class="tech-body">Reviewed deploy/aws/README.md, the AWS provisioning log, Dockerfile, main.py, aws_stage10.py and notification.py. Based on the repository records, not a fresh check of the AWS account.</div></div>
                 <button class="btn-outline" onclick="openDeepDive('TQ-12')">
                     Show Answer &amp; Explanation
@@ -1054,6 +1066,7 @@ flowchart LR
         </section>
 
         <section id="tab-aws" class="tab-pane">
+            <div class="visual-diagram-card"><div class="visual-diagram-head"><span class="tier-label-simple" style="margin-bottom:0;">Visual Flow Reference</span><span class="visual-diagram-title">How the AWS Services Work Together (Full Project Architecture)</span></div><div class="visual-diagram-frame" style="max-width:560px; margin:0 auto;"><img src="docs/aws_architecture_flow.png" alt="Architecture diagram: a Fargate task holds two IAM roles. ecsTaskExecutionRole connects to ECR and CloudWatch. StockAutomationTaskRole connects to S3 and SNS. S3 feeds CloudFront and the web browser, SNS feeds email, and the EventBridge timer is not built yet." /></div><p class="step-note" style="margin-top:0.55rem;">Fargate does the work in the middle. One IAM role lets AWS fetch the Docker image and save logs; the other lets your Python code use S3 and SNS. Dashed means not built yet. The full explanation is in question TQ-12.</p></div>
             
         <div class="card">
             <div class="card-head">

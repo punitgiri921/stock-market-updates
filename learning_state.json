@@ -483,7 +483,14 @@
       "status": "ANSWERED",
       "simple_question": "How do the AWS services I created (IAM roles, Fargate, S3, CloudWatch and the rest) interact with each other?",
       "technical_context": "Reviewed deploy/aws/README.md, the AWS provisioning log, Dockerfile, main.py, aws_stage10.py and notification.py. Based on the repository records, not a fresh check of the AWS account.",
-      "evaluation": "Architecture walkthrough: asked by you, answered with a diagram in chat.",
+      "evaluation": "Architecture walkthrough: asked by you, answered with the architecture diagram shown below.",
+      "visual_diagram": {
+        "title": "How the AWS Services Work Together (Full Project Architecture)",
+        "src": "docs/aws_architecture_flow.png",
+        "alt": "Architecture diagram: a Fargate task holds two IAM roles. ecsTaskExecutionRole connects to ECR and CloudWatch. StockAutomationTaskRole connects to S3 and SNS. S3 feeds CloudFront and the web browser, SNS feeds email, and the EventBridge timer is not built yet.",
+        "caption": "Fargate does the work in the middle. One IAM role lets AWS fetch the Docker image and save logs; the other lets your Python code use S3 and SNS. Dashed means not built yet.",
+        "max_width_px": 560
+      },
       "simple_deep_dive": "Fargate is the worker in the middle. It wears two badges. The first badge lets AWS fetch your packaged program from ECR and save its printed output in CloudWatch. The second badge lets your own Python code read and write files in S3 and send alerts through SNS. CloudFront then shows the dashboard file from S3 on the web, and SNS emails you. The daily 9:00 AM timer (EventBridge) is not built yet, so runs are started by hand.",
       "technical_deep_dive": "ecsTaskExecutionRole (AmazonECSTaskExecutionRolePolicy) is used by ECS for the ECR pull and the awslogs driver. StockAutomationTaskRole (inline StockAppScopedS3AndSns) supplies boto3's temporary credentials for S3 and SNS. CloudFront reads S3 through OAC and the bucket policy, not through either role. EventBridge Scheduler will need a third role with ecs:RunTask and iam:PassRole."
     }
@@ -753,6 +760,13 @@
       "technical_detail": "Added TQ-12 to learning_state.json; no code or AWS changes."
     }
   ],
+  "aws_architecture_diagram": {
+    "title": "How the AWS Services Work Together (Full Project Architecture)",
+    "src": "docs/aws_architecture_flow.png",
+    "alt": "Architecture diagram: a Fargate task holds two IAM roles. ecsTaskExecutionRole connects to ECR and CloudWatch. StockAutomationTaskRole connects to S3 and SNS. S3 feeds CloudFront and the web browser, SNS feeds email, and the EventBridge timer is not built yet.",
+    "caption": "Fargate does the work in the middle. One IAM role lets AWS fetch the Docker image and save logs; the other lets your Python code use S3 and SNS. Dashed means not built yet. The full explanation is in question TQ-12.",
+    "max_width_px": 560
+  },
   "aws_provisioning": {
     "simple_overview": "You are provisioning AWS manually step by step in Console UI. Every resource card separates plain-English actions, UI button clicks, typed values, runnable commands, and line-by-line breakdowns, alongside a dedicated box showing what we actually provisioned and verified.",
     "environment_summary": {

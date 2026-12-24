@@ -166,6 +166,7 @@ def _render_questions(questions: list[dict[str, Any]]) -> str:
                 </div>
                 <p class="question-text">{_esc(q['simple_question'])}</p>
                 {answer_block}
+                {_render_visual_diagram(q.get('visual_diagram'))}
                 {_tech_box(q.get('technical_context', ''), "Technical Reference (Optional)")}
                 <button class="btn-outline" onclick="openDeepDive('{_esc(q['id'])}')">
                     Show Answer &amp; Explanation
@@ -290,13 +291,15 @@ def _render_command_breakdown(breakdowns: list[dict[str, Any]]) -> str:
 
 
 def _render_visual_diagram(diagram: dict[str, Any] | None) -> str:
-    """Render an optional reference image/diagram card inside an AWS resource step."""
+    """Render an optional reference image/diagram card (AWS steps, check-in questions, top of AWS tab)."""
     if not diagram or not diagram.get("src"):
         return ""
     title = diagram.get("title", "Visual Flow Reference")
     src = diagram["src"]
     alt = diagram.get("alt", title)
     caption = diagram.get("caption", "")
+    max_width = diagram.get("max_width_px")
+    frame_style = f' style="max-width:{int(max_width)}px; margin:0 auto;"' if max_width else ""
     caption_html = f'<p class="step-note" style="margin-top:0.55rem;">{_esc(caption)}</p>' if caption else ""
     return (
         f'<div class="visual-diagram-card">'
@@ -304,7 +307,7 @@ def _render_visual_diagram(diagram: dict[str, Any] | None) -> str:
         f'<span class="tier-label-simple" style="margin-bottom:0;">Visual Flow Reference</span>'
         f'<span class="visual-diagram-title">{_esc(title)}</span>'
         f'</div>'
-        f'<div class="visual-diagram-frame">'
+        f'<div class="visual-diagram-frame"{frame_style}>'
         f'<img src="{_esc(src)}" alt="{_esc(alt)}" />'
         f'</div>'
         f'{caption_html}'
@@ -814,6 +817,7 @@ flowchart LR
         </section>
 
         <section id="tab-aws" class="tab-pane">
+            {_render_visual_diagram(state.get('aws_architecture_diagram'))}
             {_render_aws_provisioning(state.get('aws_provisioning', {}))}
         </section>
     </main>

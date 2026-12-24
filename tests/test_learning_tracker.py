@@ -59,5 +59,6 @@ def test_build_trackers_creates_both_html_files(tmp_path: Path):
     assert "Core IAM Building Blocks (Textual Guide)" in content
     assert "Policy Attachment Flow (Lifecycle" in content
     assert "How All Three Connect Together" in content
-    assert content.count("<img ") == 3  # scenarios_visual_guide.png + aws_s3_docker_ecr_flow.jpg + iam_roles_project_flow.jpg
+    assert content.count('<img src="docs/aws_architecture_flow.png"') == 2  # TQ-12 card + top of AWS tab
+    assert content.count("<img ") == 5  # the 2 above + scenarios guide + ECR flow + IAM roles flow
     assert render_html(json.loads(state_path.read_text(encoding="utf-8"))) == content
