@@ -476,6 +476,16 @@
       "evaluation": "Great Architect Insight — Opening parallel tabs and capturing Reading 1/2/3 across all companies together eliminates time skew between stocks (~15s faster for 3 companies) just like Scenario B does, with a memory trade-off if a site ever had 30+ companies.",
       "simple_deep_dive": "Yes! Taking Reading 1 for all 3 companies at ~12:14:44, then waiting 4 seconds and taking Reading 2 for all 3 together, gives synchronized timestamps and cuts runtime roughly in half—just like Scenario B already does with 3 separate tabs! Currently Scenario A goes one company at a time inside 1 browser tab so memory stays tiny even if a dropdown had 50 companies, whereas parallel tabs work great when the company count is small (like 3–5).",
       "technical_deep_dive": "scenario_a.py loops outer-company / inner-reading inside one Page (~27s wall clock). Switching to Scenario B's BrowserSession.new_page() pattern (capped by max_parallel_tabs) synchronizes snapshot epochs across companies in ~11-12s while preserving independent client-side counters."
+    },
+    {
+      "id": "TQ-12",
+      "stage": 10,
+      "status": "ANSWERED",
+      "simple_question": "How do the AWS services I created (IAM roles, Fargate, S3, CloudWatch and the rest) interact with each other?",
+      "technical_context": "Reviewed deploy/aws/README.md, the AWS provisioning log, Dockerfile, main.py, aws_stage10.py and notification.py. Based on the repository records, not a fresh check of the AWS account.",
+      "evaluation": "Architecture walkthrough: asked by you, answered with a diagram in chat.",
+      "simple_deep_dive": "Fargate is the worker in the middle. It wears two badges. The first badge lets AWS fetch your packaged program from ECR and save its printed output in CloudWatch. The second badge lets your own Python code read and write files in S3 and send alerts through SNS. CloudFront then shows the dashboard file from S3 on the web, and SNS emails you. The daily 9:00 AM timer (EventBridge) is not built yet, so runs are started by hand.",
+      "technical_deep_dive": "ecsTaskExecutionRole (AmazonECSTaskExecutionRolePolicy) is used by ECS for the ECR pull and the awslogs driver. StockAutomationTaskRole (inline StockAppScopedS3AndSns) supplies boto3's temporary credentials for S3 and SNS. CloudFront reads S3 through OAC and the bucket policy, not through either role. EventBridge Scheduler will need a third role with ecs:RunTask and iam:PassRole."
     }
   ],
   "failure_scenarios": [
@@ -735,6 +745,12 @@
       "event": "Verified Zero Secrets & Enabled GitHub Tracking for Root index.html",
       "simple_detail": "Scanned index.html and confirmed zero AWS access keys, passwords, API tokens, or personal email addresses appear inside it. Enabled tracking for root index.html (while keeping stock_market_learning_tracker.html and data/output/dashboard.html ignored locally) so you can view or share the tracker on GitHub Pages.",
       "technical_detail": "Added !/index.html after *.html in .gitignore; updated AGENTS.md, learning-coaching-rule.md, build_learning_tracker.py badge, and committed docs/aws_s3_docker_ecr_flow.jpg + docs/iam_roles_project_flow.jpg alongside index.html."
+    },
+    {
+      "date": "2026-12-24",
+      "event": "Explained How the AWS Services Interact (TQ-12)",
+      "simple_detail": "Walked through how Fargate, the two IAM roles, ECR, CloudWatch, S3, SNS and CloudFront work together, and noted that the EventBridge daily timer is still to be built.",
+      "technical_detail": "Added TQ-12 to learning_state.json; no code or AWS changes."
     }
   ],
   "aws_provisioning": {
