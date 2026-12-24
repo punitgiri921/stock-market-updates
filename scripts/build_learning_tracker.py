@@ -300,6 +300,9 @@ def _render_visual_diagram(diagram: dict[str, Any] | None) -> str:
     caption = diagram.get("caption", "")
     max_width = diagram.get("max_width_px")
     frame_style = f' style="max-width:{int(max_width)}px; margin:0 auto;"' if max_width else ""
+    img_html = f'<img src="{_esc(src)}" alt="{_esc(alt)}" />'
+    if max_width:  # shrunken diagrams open full size on click
+        img_html = f'<a href="{_esc(src)}" target="_blank" rel="noopener" title="Open full size">{img_html}</a>'
     caption_html = f'<p class="step-note" style="margin-top:0.55rem;">{_esc(caption)}</p>' if caption else ""
     return (
         f'<div class="visual-diagram-card">'
@@ -308,7 +311,7 @@ def _render_visual_diagram(diagram: dict[str, Any] | None) -> str:
         f'<span class="visual-diagram-title">{_esc(title)}</span>'
         f'</div>'
         f'<div class="visual-diagram-frame"{frame_style}>'
-        f'<img src="{_esc(src)}" alt="{_esc(alt)}" />'
+        f'{img_html}'
         f'</div>'
         f'{caption_html}'
         f'</div>'

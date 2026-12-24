@@ -11,7 +11,18 @@ Python browser-automation solution for the [RPA Stock Market Challenge](https://
 ## Project Status
 
 - **Stages 0–9 (Local Build, Scenarios A/B/C, Orchestration & Acceptance Testing):** Complete — see [docs/discovery_report.md](docs/discovery_report.md), [docs/architecture_and_flow.md](docs/architecture_and_flow.md), and [docs/test_report.md](docs/test_report.md).
-- **Stage 10 (Optional AWS Cloud Deployment & Live Showcase URL):** Deferred until explicit user approval and AWS account/region confirmation.
+- **Stage 10 (AWS Cloud Deployment):** Deployed on ECS Fargate and verified with a manual cloud run. The daily EventBridge schedule is not built yet. See [deploy/aws/README.md](deploy/aws/README.md).
+
+---
+
+## AWS Architecture
+
+![How the AWS services work together: Fargate runs the container, one IAM role covers ECR and CloudWatch, the other covers S3 and SNS, and CloudFront serves the dashboard](docs/aws_architecture_flow.png)
+
+- **ECS Fargate** runs the Docker image stored in **ECR**.
+- **`ecsTaskExecutionRole`** lets ECS pull the image and write logs to **CloudWatch**.
+- **`StockAutomationTaskRole`** lets the Python code read and write **S3** and send alerts through **SNS**.
+- **CloudFront** serves the dashboard from the private S3 bucket.
 
 ---
 
