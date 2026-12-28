@@ -7,37 +7,89 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (window.mermaid) {
-                mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
-            }
-        });
-    </script>
+        const THEME_KEY = 'stockTracker.theme';
+        const shadeKey = m => 'stockTracker.darkness.' + m;
+        const readPref = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+        const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: still works for this visit */ } };
+        const currentMode = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        function savedShade(m) {
+            const v = Number(readPref(shadeKey(m)));
+            return Number.isFinite(v) ? Math.max(-10, Math.min(10, Math.round(v))) : 0;
+        }
+        document.documentElement.dataset.theme = readPref(THEME_KEY) === 'light' ? 'light' : 'dark';
+        document.documentElement.style.setProperty('--d', savedShade(currentMode()));
+</script>
     <style>
+
         :root {
-            --bg-base: #090d16;
-            --bg-card: #111726;
-            --bg-elevated: #182236;
-            --border-color: #243049;
+            color-scheme: dark;
+            --d: 0;
+            --l: max(6 + var(--d) * 0.4, 6 + var(--d));
+            --bg-base: hsl(222 42% calc(var(--l) * 1%));
+            --bg-card: hsl(223 38% calc((var(--l) + 5) * 1%));
+            --bg-elevated: hsl(220 38% calc((var(--l) + 9) * 1%));
+            --bg-inset: hsl(222 45% calc((var(--l) + 3) * 1%));
+            --bg-code: hsl(222 48% calc((var(--l) - 1) * 1%));
+            --border-color: hsl(221 34% calc((var(--l) + 15) * 1%));
+            --border-dashed: hsl(215 25% calc((var(--l) + 21) * 1%));
             --text-primary: #f1f5f9;
             --text-secondary: #cbd5e1;
-            --text-muted: #94a3b8;
-            --primary: #38bdf8;
-            --accent: #818cf8;
+            --text-muted: hsl(215 20% calc((60 + var(--l) * 0.9) * 1%));
+            --primary: hsl(198 93% calc((58 + var(--l) * 0.35) * 1%));
+            --accent: hsl(234 89% calc((70 + var(--l) * 0.75) * 1%));
             --success: #34d399;
             --warning: #fbbf24;
+            --code-text: #7dd3fc;
+            --pill-text: #bae6fd;
+            --chip-key: #a7f3d0;
+            --title-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 60%, #c084fc 100%);
+        }
+        :root[data-theme="light"] {
+            color-scheme: light;
+            --l: 93 + var(--d) * 0.6;
+            --bg-base: hsl(214 32% calc((var(--l)) * 1%));
+            --bg-card: hsl(214 40% calc(min(100, var(--l) + 5) * 1%));
+            --bg-elevated: hsl(214 34% calc((var(--l) + 1) * 1%));
+            --bg-inset: hsl(214 36% calc(min(99, var(--l) + 2.5) * 1%));
+            --bg-code: hsl(214 32% calc((var(--l) - 1) * 1%));
+            --border-color: hsl(214 24% calc((var(--l) - 13) * 1%));
+            --border-dashed: hsl(214 20% calc((var(--l) - 24) * 1%));
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #475569;
+            --primary: #075985;
+            --accent: #4338ca;
+            --success: #065f46;
+            --warning: #854d0e;
+            --code-text: #075985;
+            --pill-text: #0c4a6e;
+            --chip-key: #065f46;
+            --title-gradient: linear-gradient(135deg, #075985 0%, #4338ca 60%, #7e22ce 100%);
+        }
+        .display-settings { width: 270px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.7rem 0.9rem; font-size: 0.82rem; color: var(--text-secondary); }
+        .ds-row { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+        .ds-seg { display: inline-flex; border: 1px solid var(--border-color); border-radius: 7px; overflow: hidden; }
+        .ds-seg button { background: none; border: 0; color: var(--text-muted); padding: 0.22rem 0.7rem; font: inherit; cursor: pointer; }
+        .ds-seg button + button { border-left: 1px solid var(--border-color); }
+        .ds-seg button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--primary); font-weight: 700; }
+        .display-settings input[type="range"] { width: 100%; margin: 0.35rem 0 0.2rem; accent-color: var(--primary); cursor: pointer; display: block; }
+        .display-settings :focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+        .ds-scale { font-weight: 400; font-size: 0.75rem; color: var(--text-muted); }
+        .ds-reset { background: none; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); font: inherit; padding: 0.1rem 0.6rem; cursor: pointer; }
+
+        :root {
             --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-main); line-height: 1.65; }
-        header { background: linear-gradient(180deg, #101828 0%, var(--bg-base) 100%); border-bottom: 1px solid var(--border-color); padding: 1.5rem 2rem; }
+        header { background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-base) 100%); border-bottom: 1px solid var(--border-color); padding: 1.5rem 2rem; }
         .container { max-width: 1360px; margin: 0 auto; padding: 1.25rem 2rem 3rem; }
-        .header-container { max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .header-container { max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
         h1 { font-size: 1.5rem; font-weight: 800; }
-        h1 span { background: linear-gradient(135deg, #38bdf8 0%, #818cf8 60%, #c084fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h1 span { background: var(--title-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .subtitle { color: var(--text-secondary); font-size: 0.92rem; margin-top: 0.25rem; }
-        .header-badges { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .header-badges { margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .badge { display: inline-flex; align-items: center; padding: 0.22rem 0.72rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
         .badge-done { background: rgba(52, 211, 153, 0.16); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.35); }
         .badge-progress { background: rgba(56, 189, 248, 0.15); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.35); }
@@ -63,7 +115,7 @@
         .simple-callout { background: rgba(52, 211, 153, 0.07); border: 1px solid rgba(52, 211, 153, 0.28); border-radius: 9px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }
         .simple-callout p { color: var(--text-primary); font-size: 0.96rem; margin-bottom: 0; }
         .tier-label-simple { display: inline-block; font-size: 0.74rem; font-weight: 800; color: var(--success); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; }
-        .tech-box { background: #0c1220; border: 1px dashed #334155; border-radius: 8px; padding: 0.7rem 0.9rem; margin-top: 0.65rem; }
+        .tech-box { background: var(--bg-inset); border: 1px dashed var(--border-dashed); border-radius: 8px; padding: 0.7rem 0.9rem; margin-top: 0.65rem; }
         .tech-label { font-size: 0.72rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.2rem; }
         .tech-body { font-size: 0.84rem; color: var(--text-muted); font-family: var(--font-mono); }
         .tech-inline { margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-muted); }
@@ -71,7 +123,7 @@
         .tier-box { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem; }
         .tier-box p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 0; }
         .tier-label { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 0.3rem; }
-        code { font-family: var(--font-mono); font-size: 0.84em; color: #7dd3fc; background: rgba(56, 189, 248, 0.08); padding: 0.1rem 0.35rem; border-radius: 4px; }
+        code { font-family: var(--font-mono); font-size: 0.84em; color: var(--code-text); background: rgba(56, 189, 248, 0.08); padding: 0.1rem 0.35rem; border-radius: 4px; }
         table { width: 100%; border-collapse: collapse; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; margin-bottom: 1rem; }
         th, td { text-align: left; padding: 0.78rem 0.95rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: top; }
         th { background: var(--bg-elevated); color: var(--primary); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -88,8 +140,8 @@
         .method-btn.active { background: rgba(56, 189, 248, 0.16); color: var(--primary); border-color: var(--primary); }
         .method-pane { display: none; }
         .method-pane.active { display: block; }
-        .code-snippet { background: #070b14; border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; margin-top: 0.55rem; line-height: 1.5; }
-        .code-snippet code { background: transparent; padding: 0; color: #e2e8f0; font-size: 0.82rem; white-space: pre; }
+        .code-snippet { background: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; margin-top: 0.55rem; line-height: 1.5; }
+        .code-snippet code { background: transparent; padding: 0; color: var(--text-primary); font-size: 0.82rem; white-space: pre; }
         .step-cards { display: flex; flex-direction: column; gap: 0.65rem; margin: 0.65rem 0; }
         .step-card { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.82rem 1rem; display: flex; gap: 0.85rem; align-items: flex-start; }
         .step-num { min-width: 2rem; height: 2rem; border-radius: 8px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--primary); font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 0.08rem; }
@@ -97,24 +149,24 @@
         .step-action { color: var(--text-primary); font-size: 0.94rem; font-weight: 600; line-height: 1.45; }
         .click-path, .value-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; margin-top: 0.48rem; }
         .meta-tag { font-size: 0.69rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-right: 0.15rem; }
-        .ui-pill { background: rgba(56, 189, 248, 0.13); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; font-size: 0.79rem; font-weight: 600; padding: 0.16rem 0.56rem; border-radius: 6px; }
+        .ui-pill { background: rgba(56, 189, 248, 0.13); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--pill-text); font-size: 0.79rem; font-weight: 600; padding: 0.16rem 0.56rem; border-radius: 6px; }
         .ui-arrow { color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }
         .val-chip { background: rgba(52, 211, 153, 0.09); border: 1px solid rgba(52, 211, 153, 0.3); padding: 0.16rem 0.56rem; border-radius: 6px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.32rem; }
-        .val-key { color: #a7f3d0; font-weight: 600; }
-        .val-val { background: transparent; padding: 0; color: #f8fafc; font-size: 0.8rem; }
+        .val-key { color: var(--chip-key); font-weight: 600; }
+        .val-val { background: transparent; padding: 0; color: var(--text-primary); font-size: 0.8rem; }
         .step-note { font-size: 0.84rem; color: var(--text-secondary); margin-top: 0.42rem; line-height: 1.45; }
-        .cmd-breakdown-group { margin-top: 0.85rem; background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; }
+        .cmd-breakdown-group { margin-top: 0.85rem; background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; }
         .cmd-breakdown-title { font-size: 0.86rem; font-weight: 700; color: var(--primary); margin-bottom: 0.6rem; }
         .cmd-parts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.65rem; }
         .cmd-part-card { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.72rem 0.85rem; }
         .cmd-part-role { display: inline-block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 0.35rem; }
-        .cmd-part-snippet { background: #070b14; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.6rem; margin-bottom: 0.45rem; overflow-x: auto; }
-        .cmd-part-snippet code { background: transparent; padding: 0; color: #7dd3fc; font-size: 0.78rem; white-space: pre-wrap; word-break: break-all; }
+        .cmd-part-snippet { background: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.6rem; margin-bottom: 0.45rem; overflow-x: auto; }
+        .cmd-part-snippet code { background: transparent; padding: 0; color: var(--code-text); font-size: 0.78rem; white-space: pre-wrap; word-break: break-all; }
         .cmd-part-exp { font-size: 0.84rem !important; color: var(--text-secondary) !important; margin-bottom: 0 !important; line-height: 1.45; }
         .aws-toggles { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.85rem; }
-        .aws-toggle { background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+        .aws-toggle { background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
         .aws-toggle[open] { border-color: rgba(56, 189, 248, 0.45); }
-        .aws-toggle-summary { list-style: none; cursor: pointer; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; background: rgba(24, 34, 54, 0.7); }
+        .aws-toggle-summary { list-style: none; cursor: pointer; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; background: var(--bg-elevated); }
         .aws-toggle-summary::-webkit-details-marker { display: none; }
         .aws-toggle-left { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
         .aws-toggle-chevron { color: var(--primary); font-size: 0.9rem; font-weight: 800; transition: transform 0.15s ease; display: inline-block; }
@@ -127,7 +179,7 @@
         .aws-toggle-table td { font-size: 0.84rem; }
         .aws-toggle-bullets { padding-left: 1.25rem; margin-top: 0.35rem; margin-bottom: 0.45rem; color: var(--text-secondary); font-size: 0.88rem; }
         .aws-toggle-bullets li { margin-bottom: 0.45rem; line-height: 1.5; }
-        .visual-diagram-card { background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }
+        .visual-diagram-card { background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }
         .visual-diagram-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.65rem; }
         .visual-diagram-title { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
         .visual-diagram-frame { background: #ffffff; border-radius: 8px; padding: 0.4rem; border: 1px solid var(--border-color); }
@@ -136,7 +188,7 @@
         .aws-step-card[open] { border-color: rgba(56, 189, 248, 0.38); }
         .aws-step-summary { list-style: none; cursor: pointer; padding: 1.05rem 1.4rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
         .aws-step-summary::-webkit-details-marker { display: none; }
-        .aws-step-summary:hover { background: rgba(24, 34, 54, 0.45); }
+        .aws-step-summary:hover { background: var(--bg-elevated); }
         .aws-step-left { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
         .aws-step-chevron { color: var(--primary); font-size: 0.95rem; font-weight: 800; transition: transform 0.15s ease; display: inline-block; flex-shrink: 0; }
         .aws-step-card[open] .aws-step-chevron { transform: rotate(90deg); }
@@ -150,10 +202,23 @@
             <div>
                 <h1><span>Stock Market Automation</span></h1>
                 <p class="subtitle">A friendly guide to how our robot reads live stock prices, checks rules, and saves Excel reports</p>
+                <div class="header-badges">
+                    <span class="badge badge-done">Synced with GitHub (index.html)</span>
+                    <span class="badge badge-progress">Stages 0-9 Complete — Local Acceptance Verified (Stage 10 Optional)</span>
+                </div>
             </div>
-            <div class="header-badges">
-                <span class="badge badge-done">Synced with GitHub (index.html)</span>
-                <span class="badge badge-progress">Stages 0-9 Complete — Local Acceptance Verified (Stage 10 Optional)</span>
+
+            <div class="display-settings" role="group" aria-label="Display settings">
+                <div class="ds-row" style="margin-bottom:0.5rem;">
+                    <span id="ds-mode-label">Mode</span>
+                    <div class="ds-seg" role="group" aria-labelledby="ds-mode-label">
+                        <button type="button" data-mode="dark" aria-pressed="true">☾ Dark</button>
+                        <button type="button" data-mode="light" aria-pressed="false">☀ Light</button>
+                    </div>
+                </div>
+                <div class="ds-row"><label for="ds-slider">Background darkness</label><span id="ds-value">Default</span></div>
+                <input type="range" id="ds-slider" min="-10" max="10" step="1" value="0">
+                <div class="ds-row ds-scale"><span>Darker</span><button type="button" id="ds-reset" class="ds-reset">Reset</button><span>Lighter</span></div>
             </div>
         </div>
     </header>
@@ -1027,7 +1092,8 @@ flowchart LR
                 <h3>Project &amp; Learning Changelog</h3>
                 <table>
                     <thead><tr><th>Date</th><th>Milestone</th><th>What Happened</th></tr></thead>
-                    <tbody><tr><td>2026-12-24</td><td><strong>Explained How the AWS Services Interact (TQ-12)</strong></td><td><div>Walked through how Fargate, the two IAM roles, ECR, CloudWatch, S3, SNS and CloudFront work together, and noted that the EventBridge daily timer is still to be built.</div><div class='tech-inline'><strong>Technical:</strong> Added TQ-12 to learning_state.json; no code or AWS changes.</div></td></tr>
+                    <tbody><tr><td>2026-12-29</td><td><strong>Added Dark / Light Mode &amp; Background Darkness Slider to the Tracker</strong></td><td><div>The top-right corner now has a Dark / Light switch and a slider that makes the page background darker or lighter. Each mode remembers your setting in your browser, and Reset returns to the default.</div><div class='tech-inline'><strong>Technical:</strong> Theme CSS variables derived from --d plus data-theme on &lt;html&gt; in scripts/build_learning_tracker.py; saved in localStorage under stockTracker.*; the Mermaid diagram redraws on a mode change.</div></td></tr>
+<tr><td>2026-12-24</td><td><strong>Explained How the AWS Services Interact (TQ-12)</strong></td><td><div>Walked through how Fargate, the two IAM roles, ECR, CloudWatch, S3, SNS and CloudFront work together, and noted that the EventBridge daily timer is still to be built.</div><div class='tech-inline'><strong>Technical:</strong> Added TQ-12 to learning_state.json; no code or AWS changes.</div></td></tr>
 <tr><td>2026-12-23</td><td><strong>Verified Zero Secrets &amp; Enabled GitHub Tracking for Root index.html</strong></td><td><div>Scanned index.html and confirmed zero AWS access keys, passwords, API tokens, or personal email addresses appear inside it. Enabled tracking for root index.html (while keeping stock_market_learning_tracker.html and data/output/dashboard.html ignored locally) so you can view or share the tracker on GitHub Pages.</div><div class='tech-inline'><strong>Technical:</strong> Added !/index.html after *.html in .gitignore; updated AGENTS.md, learning-coaching-rule.md, build_learning_tracker.py badge, and committed docs/aws_s3_docker_ecr_flow.jpg + docs/iam_roles_project_flow.jpg alongside index.html.</div></td></tr>
 <tr><td>2026-12-21</td><td><strong>Added Docker &amp; Amazon ECR End-to-End Flow Diagram in Step 4</strong></td><td><div>Added the visual reference diagram showing Dockerfile -&gt; Docker Image -&gt; Amazon ECR -&gt; Amazon ECS / AWS Fargate (plus key Docker vs Image vs Container terms and S3 context) directly inside Step 4 (Amazon ECR) right before the build and push commands.</div><div class='tech-inline'><strong>Technical:</strong> Saved docs/aws_s3_docker_ecr_flow.jpg and added visual_diagram metadata to Step 4 in learning_state.json.</div></td></tr>
 <tr><td>2026-12-21</td><td><strong>Added Step 6 IAM Project Flow Diagram &amp; Textual IAM Building Blocks / Lifecycle Guide</strong></td><td><div>Added the white-background AWS IAM Roles Project Flow visual diagram inside Step 6 as-is, and integrated Core IAM Building Blocks and the 4-step Policy Attachment Flow (Lifecycle) purely in textual format showing how all three connect together.</div><div class='tech-inline'><strong>Technical:</strong> Saved docs/iam_roles_project_flow.jpg, added visual_diagram + concept_guides schema to Step 6 in learning_state.json, and added _render_visual_diagram() + enhanced _render_reference_toggles() in scripts/build_learning_tracker.py.</div></td></tr>
@@ -1157,7 +1223,7 @@ class StockStorageStack(Stack):
             destination_key_prefix=&quot;input&quot;,
         )</code></pre></div></div>
                     
-                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Bucket live: stock-market-automation-218133495149-ap-south in Asia Pacific (Sydney) ap-southeast-2.</li><li>Why Sydney ap-southeast-2: Checked live AWS Organization SCP (p-x95latq0 under Org 630185892636) — your account explicitly denies ap-south-1 (Mumbai) and permits ap-southeast-2 (Sydney).</li><li>Verified objects inside bucket: input/expected_prices.xlsx (5,130 bytes).</li><li>Verified CloudFront OAC Bucket Policy &#x27;PolicyForCloudFrontPrivateContent&#x27; is attached cleanly (optional future hardening: narrow Resource to /index.html and /downloads/*).</li></ul></div>
+                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Bucket live: stock-market-automation-218133495149-ap-south in Asia Pacific (Sydney) ap-southeast-2.</li><li>Why Sydney ap-southeast-2: Checked live AWS Organization SCP (p-x95latq0 under Org 630185892636) — your account explicitly denies ap-south-1 (Mumbai) and permits ap-southeast-2 (Sydney).</li><li>Verified objects inside bucket: input/expected_prices.xlsx (5,130 bytes).</li><li>Verified CloudFront OAC Bucket Policy &#x27;PolicyForCloudFrontPrivateContent&#x27; is attached cleanly (optional future hardening: narrow Resource to /index.html and /downloads/*).</li></ul></div>
                     <div class="tech-box"><div class="tech-label">Configuration &amp; Status Record</div><div class="tech-body">PROVISIONED: stock-market-automation-218133495149-ap-south | Region: ap-southeast-2 (Sydney) | Object verified: input/expected_prices.xlsx (5,130 bytes) | BucketPolicy: PolicyForCloudFrontPrivateContent (E1RMCA7Z90ITI0)</div></div>
                 </div>
             </details>
@@ -1210,7 +1276,7 @@ oac_id = oac[&quot;OriginAccessControl&quot;][&quot;Id&quot;]
 )
 # CDK automatically wires OAC + least-privilege S3 BucketPolicy!</code></pre></div></div>
                     
-                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Distribution Name: stock-market-dashboard | Distribution ID: E1RMCA7Z90ITI0 | Status: Deployed.</li><li>Live Web Link: https://d3djbpe280xavm.cloudfront.net (note: it will show NoSuchKey/404 until Step 7/first cloud run uploads index.html to S3).</li><li>Verified OAC &#x27;E2G8H8OJZF03I2&#x27; (sigv4, always) attached to Origin + DefaultRootObject = &#x27;index.html&#x27; + Free plan ($0/month).</li></ul></div>
+                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Distribution Name: stock-market-dashboard | Distribution ID: E1RMCA7Z90ITI0 | Status: Deployed.</li><li>Live Web Link: https://d3djbpe280xavm.cloudfront.net (note: it will show NoSuchKey/404 until Step 7/first cloud run uploads index.html to S3).</li><li>Verified OAC &#x27;E2G8H8OJZF03I2&#x27; (sigv4, always) attached to Origin + DefaultRootObject = &#x27;index.html&#x27; + Free plan ($0/month).</li></ul></div>
                     <div class="tech-box"><div class="tech-label">Configuration &amp; Status Record</div><div class="tech-body">PROVISIONED: Distribution ID E1RMCA7Z90ITI0 | Domain: https://d3djbpe280xavm.cloudfront.net | Plan: Free ($0/mo) | Origin: stock-market-automation-218133495149-ap-south.s3.ap-southeast-2.amazonaws.com | OAC: E2G8H8OJZF03I2 (sigv4) | DefaultRootObject: index.html</div></div>
                 </div>
             </details>
@@ -1243,7 +1309,7 @@ sns.subscribe(TopicArn=topic[&quot;TopicArn&quot;], Protocol=&quot;email&quot;, 
 topic = sns.Topic(self, &quot;AlertsTopic&quot;, topic_name=&quot;stock-market-alerts&quot;)
 topic.add_subscription(subs.EmailSubscription(&quot;your@email.com&quot;))</code></pre></div></div>
                     
-                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Topic Name: stock-market-alerts | Type: Standard | Region: Asia Pacific (Sydney) ap-southeast-2.</li><li>Topic ARN verified in AWS SNS: arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts.</li><li>Email subscription verified via confirmation email link -&gt; Protocol: EMAIL | Status: Confirmed (Subscription ID: 8d47c45c-1504-43dd-a14b-f360d31e8b06).</li></ul></div>
+                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Topic Name: stock-market-alerts | Type: Standard | Region: Asia Pacific (Sydney) ap-southeast-2.</li><li>Topic ARN verified in AWS SNS: arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts.</li><li>Email subscription verified via confirmation email link -&gt; Protocol: EMAIL | Status: Confirmed (Subscription ID: 8d47c45c-1504-43dd-a14b-f360d31e8b06).</li></ul></div>
                     <div class="tech-box"><div class="tech-label">Configuration &amp; Status Record</div><div class="tech-body">PROVISIONED: Topic ARN arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts | Type: Standard | Region: ap-southeast-2 | Email Subscription: Confirmed</div></div>
                 </div>
             </details>
@@ -1289,7 +1355,7 @@ print(resp[&quot;repository&quot;][&quot;repositoryUri&quot;])</code></pre></div
 repo = ecr.Repository(self, &quot;AppRepo&quot;, repository_name=&quot;stock-market-automation&quot;)
 # Or ecs.ContainerImage.from_asset(&quot;.&quot;) builds &amp; uploads Dockerfile automatically!</code></pre></div></div>
                     <div class="aws-toggles"><details class="aws-toggle"><summary class="aws-toggle-summary"><span class="aws-toggle-left"><span class="aws-toggle-chevron">▸</span><span class="aws-toggle-title">Rebuilding &amp; Updating After Code Changes (Why ECS Picks Updates Automatically)</span><span class="aws-toggle-badge">5-Step Rebuild</span></span><span class="aws-toggle-hint">Click to expand / minimize</span></summary><div class="aws-toggle-body"><div class="simple-callout" style="margin-bottom:0.75rem;"><span class="tier-label-simple">Plain English Purpose</span><p>Docker images act like frozen snapshots of your code at build time. When you upgrade Python logic locally (such as parallel Scenario A) or change config/config.json, AWS ECS won&#x27;t see those changes until you rebuild your image and push a fresh &#x27;:latest&#x27; snapshot to ECR. Because your Task Definition points to &#x27;:latest&#x27; and EventBridge runs stock-market-task automatically every morning, pushing &#x27;:latest&#x27; updates future runs with zero ECS or EventBridge edits—and Docker skips re-uploading the huge unchanged Ubuntu/Chromium base layers, so updates finish in seconds!</p></div><table class="aws-toggle-table"><thead><tr><th>Step</th><th>Command / Flag</th><th>What It Does</th></tr></thead><tbody><tr><td><code>1. Rebuild</code></td><td>docker build -t stock-market-automation:latest .</td><td><code>Packages latest src/ + config/ using cached Playwright layers and names the build &#x27;-t ...:latest&#x27; from folder &#x27;.&#x27;.</code></td></tr><tr><td><code>2. Check</code></td><td>docker run --rm stock-market-automation:latest --check-config</td><td><code>Launches a throwaway container (&#x27;--rm&#x27; auto-removes it) to prove config &amp; imports load cleanly before uploading.</code></td></tr><tr><td><code>3. Login</code></td><td>aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com</td><td><code>Pipes a temporary 12-hour AWS ECR password silently into Docker.</code></td></tr><tr><td><code>4. Tag</code></td><td>docker tag stock-market-automation:latest 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest</td><td><code>Labels your local rebuild with the full Sydney ECR destination address.</code></td></tr><tr><td><code>5. Push</code></td><td>docker push 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest</td><td><code>Uploads only changed code layers to ECR so ECS runs your updated code automatically next time.</code></td></tr></tbody></table></div></details></div>
-                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Repository created: stock-market-automation (Private) in Asia Pacific (Sydney) ap-southeast-2.</li><li>Image URI verified in ECR: 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest.</li><li>Uploaded via PowerShell: &#x27;Login Succeeded&#x27; + 12 layers pushed -&gt; latest Image Index (989.82 MB, digest sha256:558a0c92...).</li><li>Note on Console UI showing 3 rows: Seeing 1 &#x27;Image Index&#x27; tagged latest + underlying Linux/amd64 container image + 0.00 MB Buildx provenance metadata is completely normal.</li></ul></div>
+                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Repository created: stock-market-automation (Private) in Asia Pacific (Sydney) ap-southeast-2.</li><li>Image URI verified in ECR: 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest.</li><li>Uploaded via PowerShell: &#x27;Login Succeeded&#x27; + 12 layers pushed -&gt; latest Image Index (989.82 MB, digest sha256:558a0c92...).</li><li>Note on Console UI showing 3 rows: Seeing 1 &#x27;Image Index&#x27; tagged latest + underlying Linux/amd64 container image + 0.00 MB Buildx provenance metadata is completely normal.</li></ul></div>
                     <div class="tech-box"><div class="tech-label">Configuration &amp; Status Record</div><div class="tech-body">PROVISIONED: 218133495149.dkr.ecr.ap-southeast-2.amazonaws.com/stock-market-automation:latest | Region: ap-southeast-2 | Image Index: 989.82 MB (sha256:558a0c92...)</div></div>
                 </div>
             </details>
@@ -1321,7 +1387,7 @@ log_group = logs.LogGroup(
     retention=logs.RetentionDays.TWO_WEEKS,
 )</code></pre></div></div>
                     
-                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Log group live: /ecs/stock-market-automation (arn:aws:logs:ap-southeast-2:218133495149:log-group:/ecs/stock-market-automation:*).</li><li>Verified via AWS API: Retention = 5 days (retentionInDays=5), Deletion Protection = Enabled, Log class = STANDARD, Stored bytes = 0.</li><li>Note: 5-day auto-expiry keeps log storage virtually free while keeping recent morning runs searchable (can adjust anytime under Actions -&gt; Edit retention setting).</li></ul></div>
+                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Log group live: /ecs/stock-market-automation (arn:aws:logs:ap-southeast-2:218133495149:log-group:/ecs/stock-market-automation:*).</li><li>Verified via AWS API: Retention = 5 days (retentionInDays=5), Deletion Protection = Enabled, Log class = STANDARD, Stored bytes = 0.</li><li>Note: 5-day auto-expiry keeps log storage virtually free while keeping recent morning runs searchable (can adjust anytime under Actions -&gt; Edit retention setting).</li></ul></div>
                     <div class="tech-box"><div class="tech-label">Configuration &amp; Status Record</div><div class="tech-body">PROVISIONED: /ecs/stock-market-automation | Region: ap-southeast-2 | Retention: 5 days | Deletion Protection: Enabled | Class: STANDARD</div></div>
                 </div>
             </details>
@@ -1375,7 +1441,7 @@ iam.put_role_policy(RoleName=&quot;StockAutomationTaskRole&quot;, PolicyName=&qu
 self.bucket.grant_read_write(task_def.task_role)
 topic.grant_publish(task_def.task_role)</code></pre></div></div>
                     
-                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Role 1 verified: ecsTaskExecutionRole (Trusted entity: ecs-tasks.amazonaws.com | Managed Policy: AmazonECSTaskExecutionRolePolicy).</li><li>Role 2 verified: StockAutomationTaskRole (Trusted entity: ecs-tasks.amazonaws.com | Inline Policy: StockAppScopedS3AndSns).</li><li>Inline JSON statements verified: s3:ListBucket (bucket ARN), s3:GetObject + s3:PutObject (bucket/*), sns:Publish (arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts).</li></ul></div>
+                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Role 1 verified: ecsTaskExecutionRole (Trusted entity: ecs-tasks.amazonaws.com | Managed Policy: AmazonECSTaskExecutionRolePolicy).</li><li>Role 2 verified: StockAutomationTaskRole (Trusted entity: ecs-tasks.amazonaws.com | Inline Policy: StockAppScopedS3AndSns).</li><li>Inline JSON statements verified: s3:ListBucket (bucket ARN), s3:GetObject + s3:PutObject (bucket/*), sns:Publish (arn:aws:sns:ap-southeast-2:218133495149:stock-market-alerts).</li></ul></div>
                     <div class="tech-box"><div class="tech-label">Configuration &amp; Status Record</div><div class="tech-body">PROVISIONED: ecsTaskExecutionRole (AmazonECSTaskExecutionRolePolicy) + StockAutomationTaskRole (inline StockAppScopedS3AndSns) | Trust: ecs-tasks.amazonaws.com</div></div>
                 </div>
             </details>
@@ -1411,7 +1477,7 @@ task_def.add_container(&quot;Bot&quot;, image=ecs.ContainerImage.from_ecr_reposi
     logging=ecs.LogDrivers.aws_logs(stream_prefix=&quot;ecs&quot;, log_group=log_group),
 )</code></pre></div></div>
                     <div class="aws-toggles"><details class="aws-toggle"><summary class="aws-toggle-summary"><span class="aws-toggle-left"><span class="aws-toggle-chevron">▸</span><span class="aws-toggle-title">Purpose of the 5 Container Environment Variables</span><span class="aws-toggle-badge">5 Env Vars</span></span><span class="aws-toggle-hint">Click to expand / minimize</span></summary><div class="aws-toggle-body"><div class="simple-callout" style="margin-bottom:0.75rem;"><span class="tier-label-simple">Plain English Purpose</span><p>In config.json, cloud sync and SNS alerts default to OFF so local runs and tests stay safe on your PC. These 5 variables override that in memory when the cloud container starts—switching cloud features ON and telling Python which AWS bucket and alert topic to use without baking account-specific IDs into your Docker image.</p></div><table class="aws-toggle-table"><thead><tr><th>Variable</th><th>What It Controls</th><th>Where Used in Code</th></tr></thead><tbody><tr><td><code>STAGE10_AWS_ENABLED</code></td><td>Turns cloud sync ON so Python pulls input/expected_prices.xlsx + prior results from S3 before running, builds index.html, and uploads outputs afterward.</td><td><code>apply_aws_env_overrides(), main.py</code></td></tr><tr><td><code>STAGE10_SNS_ENABLED</code></td><td>Switches notification channel from local to sns so Scenario B sends real alerts via SNS (SnsNotifier) instead of logging only locally.</td><td><code>config_loader.py, SnsNotifier</code></td></tr><tr><td><code>AWS_REGION</code></td><td>Tells AWS boto3 clients to talk to Sydney (ap-southeast-2), where your resources are allowed by your Org SCP.</td><td><code>S3ArtifactManager, SnsNotifier</code></td></tr><tr><td><code>AWS_S3_BUCKET</code></td><td>Target S3 bucket name for reading expected_prices.xlsx and saving results, index.html, logs, and failure PNGs.</td><td><code>S3ArtifactManager</code></td></tr><tr><td><code>AWS_SNS_TOPIC_ARN</code></td><td>Exact ARN of the SNS topic that receives &lt; $70.00 (CROSSING_BELOW) and RECOVERY emails.</td><td><code>SnsNotifier.send_alert()</code></td></tr></tbody></table></div></details><details class="aws-toggle"><summary class="aws-toggle-summary"><span class="aws-toggle-left"><span class="aws-toggle-chevron">▸</span><span class="aws-toggle-title">Purpose of the 4 Log Collection Settings</span><span class="aws-toggle-badge">4 ECS Log Keys</span></span><span class="aws-toggle-hint">Click to expand / minimize</span></summary><div class="aws-toggle-body"><div class="simple-callout" style="margin-bottom:0.75rem;"><span class="tier-label-simple">Plain English Purpose</span><p>Unlike the 5 variables above, your Python script does not read these—AWS ECS uses them itself. Because Fargate deletes the temporary container as soon as a run finishes, ECS streams every line printed to terminal into CloudWatch Logs (using ecsTaskExecutionRole) so you can still read run output later.</p></div><table class="aws-toggle-table"><thead><tr><th>Key</th><th>Purpose</th><th>Recommended Value</th></tr></thead><tbody><tr><td><code>awslogs-group</code></td><td>Exact CloudWatch Log Group folder that stores container terminal output.</td><td><code>/ecs/stock-market-automation</code></td></tr><tr><td><code>awslogs-region</code></td><td>AWS region where that CloudWatch Log Group lives.</td><td><code>ap-southeast-2</code></td></tr><tr><td><code>awslogs-stream-prefix</code></td><td>Label added at the start of each run&#x27;s log stream name (ecs/&lt;container&gt;/&lt;task-id&gt;) for organization.</td><td><code>ecs</code></td></tr><tr><td><code>awslogs-create-group</code></td><td>Optional setting controlling whether ECS creates a new log group (true) instead of using your existing Step 5 group (false). When Step 5 already created the group, omitting it or keeping false works cleanly.</td><td><code>false (or omit since Step 5 exists)</code></td></tr></tbody></table></div></details></div>
-                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Cluster &amp; Task Definition live in ap-southeast-2: &#x27;stock-market-cluster&#x27; + &#x27;stock-market-task:1&#x27; (FARGATE, LINUX/X86_64, cpu=1024/memory=3072).</li><li>Live Verification Run Passed: Task 9954b6313ebc42fdaa42f4b119fe4e0a (run-20261219T121437-61cf2f) ran 17:44:37 -&gt; 17:46:42 IST and exited cleanly with Exit Code 0.</li><li>Live CloudWatch Log Stream &#x27;ecs/stock-market-bot/9954b6313ebc42fdaa42f4b119fe4e0a&#x27;: Scenario A ok=9 failed=0 | Scenario C matched=3 | Scenario B cycles=3 alerts=3 (WEX $45.90, Exenon $65.45, Exxon $69.35).</li><li>Live S3 Bucket Verified: output/stock_market_results.xlsx (8,598 B), downloads/stock_market_results.xlsx (8,598 B), index.html (10,394 B), logs/automation.log (2,440 B).</li><li>Live CloudFront Dashboard &amp; Download Verified: https://d3djbpe280xavm.cloudfront.net/ (HTTP 200) and https://d3djbpe280xavm.cloudfront.net/downloads/stock_market_results.xlsx (HTTP 200).</li></ul></div>
+                    <div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'><div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div><ul style='margin-top:0.4rem; margin-bottom:0;'><li>Cluster &amp; Task Definition live in ap-southeast-2: &#x27;stock-market-cluster&#x27; + &#x27;stock-market-task:1&#x27; (FARGATE, LINUX/X86_64, cpu=1024/memory=3072).</li><li>Live Verification Run Passed: Task 9954b6313ebc42fdaa42f4b119fe4e0a (run-20261219T121437-61cf2f) ran 17:44:37 -&gt; 17:46:42 IST and exited cleanly with Exit Code 0.</li><li>Live CloudWatch Log Stream &#x27;ecs/stock-market-bot/9954b6313ebc42fdaa42f4b119fe4e0a&#x27;: Scenario A ok=9 failed=0 | Scenario C matched=3 | Scenario B cycles=3 alerts=3 (WEX $45.90, Exenon $65.45, Exxon $69.35).</li><li>Live S3 Bucket Verified: output/stock_market_results.xlsx (8,598 B), downloads/stock_market_results.xlsx (8,598 B), index.html (10,394 B), logs/automation.log (2,440 B).</li><li>Live CloudFront Dashboard &amp; Download Verified: https://d3djbpe280xavm.cloudfront.net/ (HTTP 200) and https://d3djbpe280xavm.cloudfront.net/downloads/stock_market_results.xlsx (HTTP 200).</li></ul></div>
                     <div class="tech-box"><div class="tech-label">Configuration &amp; Status Record</div><div class="tech-body">PROVISIONED: Cluster &#x27;stock-market-cluster&#x27; | Task Definition &#x27;stock-market-task:1&#x27; | Live Task 9954b6313ebc42fdaa42f4b119fe4e0a (STOPPED Exit Code 0 | 4 S3 objects | CloudFront HTTP 200)</div></div>
                 </div>
             </details>
@@ -1486,6 +1552,7 @@ rule.add_target(targets.EcsTask(cluster=cluster, task_definition=task_def, assig
             if (ev && ev.currentTarget) ev.currentTarget.classList.add('active');
             const target = document.getElementById(tabId);
             if (target) target.classList.add('active');
+            drawDiagrams();
         }
         function openDeepDive(id) {
             const item = TQ_MAP[id] || { question: '', simple_deep_dive: '', technical_deep_dive: '' };
@@ -1522,6 +1589,42 @@ rule.add_target(targets.EcsTask(cluster=cluster, task_definition=task_def, assig
             syncAwsToggleAllLabel();
         }
         document.addEventListener('DOMContentLoaded', syncAwsToggleAllLabel);
+
+        const dsSlider = document.getElementById('ds-slider');
+        const diagrams = Array.from(document.querySelectorAll('.mermaid')).map(el => ({ el, src: el.textContent }));
+        let drawnMode = null;
+        let drawQueue = Promise.resolve();
+        // Mermaid bakes colours into its SVG, so redraw on a mode change (only while visible, or sizes come out wrong).
+        function drawDiagrams() {
+            drawQueue = drawQueue.then(async () => {
+                const m = currentMode();
+                const visible = diagrams.length > 0 && diagrams.every(d => d.el.offsetParent !== null);
+                if (!window.mermaid || !visible || m === drawnMode) return;
+                mermaid.initialize({ startOnLoad: false, theme: m === 'light' ? 'default' : 'dark', securityLevel: 'loose' });
+                diagrams.forEach(d => { d.el.removeAttribute('data-processed'); d.el.textContent = d.src; });
+                await mermaid.run({ nodes: diagrams.map(d => d.el) });
+                drawnMode = m;
+            }).catch(err => console.error('Diagram redraw failed', err));
+        }
+        function setShade(v, save) {
+            document.documentElement.style.setProperty('--d', v);
+            dsSlider.value = v;
+            const text = v === 0 ? 'Default' : Math.abs(v) + (v < 0 ? ' darker' : ' lighter');
+            document.getElementById('ds-value').textContent = text;
+            dsSlider.setAttribute('aria-valuetext', text);
+            if (save) writePref(shadeKey(currentMode()), v);
+        }
+        function setMode(m, save) {
+            document.documentElement.dataset.theme = m;
+            document.querySelectorAll('.ds-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+            if (save) writePref(THEME_KEY, m);
+            setShade(savedShade(m), false);
+            drawDiagrams();
+        }
+        document.querySelectorAll('.ds-seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode, true)));
+        dsSlider.addEventListener('input', () => setShade(Number(dsSlider.value), true));
+        document.getElementById('ds-reset').addEventListener('click', () => setShade(0, true));
+        setMode(currentMode(), false);
     </script>
 </body>
 </html>

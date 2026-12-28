@@ -758,6 +758,12 @@
       "event": "Explained How the AWS Services Interact (TQ-12)",
       "simple_detail": "Walked through how Fargate, the two IAM roles, ECR, CloudWatch, S3, SNS and CloudFront work together, and noted that the EventBridge daily timer is still to be built.",
       "technical_detail": "Added TQ-12 to learning_state.json; no code or AWS changes."
+    },
+    {
+      "date": "2026-12-29",
+      "event": "Added Dark / Light Mode & Background Darkness Slider to the Tracker",
+      "simple_detail": "The top-right corner now has a Dark / Light switch and a slider that makes the page background darker or lighter. Each mode remembers your setting in your browser, and Reset returns to the default.",
+      "technical_detail": "Theme CSS variables derived from --d plus data-theme on <html> in scripts/build_learning_tracker.py; saved in localStorage under stockTracker.*; the Mermaid diagram redraws on a mode change."
     }
   ],
   "aws_architecture_diagram": {

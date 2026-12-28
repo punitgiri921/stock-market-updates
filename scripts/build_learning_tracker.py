@@ -12,6 +12,135 @@ DEFAULT_STATE_PATH = ROOT_DIR / "learning_state.json"
 OUTPUT_FILENAMES = ("stock_market_learning_tracker.html", "index.html")
 
 
+# Theme controls (Dark / Light switch + background darkness slider).
+# --d is the slider value (-10 darker .. 0 default .. 10 lighter); every surface colour derives from it.
+THEME_VARS_CSS = """
+        :root {
+            color-scheme: dark;
+            --d: 0;
+            --l: max(6 + var(--d) * 0.4, 6 + var(--d));
+            --bg-base: hsl(222 42% calc(var(--l) * 1%));
+            --bg-card: hsl(223 38% calc((var(--l) + 5) * 1%));
+            --bg-elevated: hsl(220 38% calc((var(--l) + 9) * 1%));
+            --bg-inset: hsl(222 45% calc((var(--l) + 3) * 1%));
+            --bg-code: hsl(222 48% calc((var(--l) - 1) * 1%));
+            --border-color: hsl(221 34% calc((var(--l) + 15) * 1%));
+            --border-dashed: hsl(215 25% calc((var(--l) + 21) * 1%));
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: hsl(215 20% calc((60 + var(--l) * 0.9) * 1%));
+            --primary: hsl(198 93% calc((58 + var(--l) * 0.35) * 1%));
+            --accent: hsl(234 89% calc((70 + var(--l) * 0.75) * 1%));
+            --success: #34d399;
+            --warning: #fbbf24;
+            --code-text: #7dd3fc;
+            --pill-text: #bae6fd;
+            --chip-key: #a7f3d0;
+            --title-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 60%, #c084fc 100%);
+        }
+        :root[data-theme="light"] {
+            color-scheme: light;
+            --l: 93 + var(--d) * 0.6;
+            --bg-base: hsl(214 32% calc((var(--l)) * 1%));
+            --bg-card: hsl(214 40% calc(min(100, var(--l) + 5) * 1%));
+            --bg-elevated: hsl(214 34% calc((var(--l) + 1) * 1%));
+            --bg-inset: hsl(214 36% calc(min(99, var(--l) + 2.5) * 1%));
+            --bg-code: hsl(214 32% calc((var(--l) - 1) * 1%));
+            --border-color: hsl(214 24% calc((var(--l) - 13) * 1%));
+            --border-dashed: hsl(214 20% calc((var(--l) - 24) * 1%));
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #475569;
+            --primary: #075985;
+            --accent: #4338ca;
+            --success: #065f46;
+            --warning: #854d0e;
+            --code-text: #075985;
+            --pill-text: #0c4a6e;
+            --chip-key: #065f46;
+            --title-gradient: linear-gradient(135deg, #075985 0%, #4338ca 60%, #7e22ce 100%);
+        }
+        .display-settings { width: 270px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.7rem 0.9rem; font-size: 0.82rem; color: var(--text-secondary); }
+        .ds-row { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+        .ds-seg { display: inline-flex; border: 1px solid var(--border-color); border-radius: 7px; overflow: hidden; }
+        .ds-seg button { background: none; border: 0; color: var(--text-muted); padding: 0.22rem 0.7rem; font: inherit; cursor: pointer; }
+        .ds-seg button + button { border-left: 1px solid var(--border-color); }
+        .ds-seg button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--primary); font-weight: 700; }
+        .display-settings input[type="range"] { width: 100%; margin: 0.35rem 0 0.2rem; accent-color: var(--primary); cursor: pointer; display: block; }
+        .display-settings :focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+        .ds-scale { font-weight: 400; font-size: 0.75rem; color: var(--text-muted); }
+        .ds-reset { background: none; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); font: inherit; padding: 0.1rem 0.6rem; cursor: pointer; }
+"""
+
+# Runs in <head> before first paint so a saved light theme never flashes dark.
+THEME_BOOT_JS = """
+        const THEME_KEY = 'stockTracker.theme';
+        const shadeKey = m => 'stockTracker.darkness.' + m;
+        const readPref = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+        const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: still works for this visit */ } };
+        const currentMode = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        function savedShade(m) {
+            const v = Number(readPref(shadeKey(m)));
+            return Number.isFinite(v) ? Math.max(-10, Math.min(10, Math.round(v))) : 0;
+        }
+        document.documentElement.dataset.theme = readPref(THEME_KEY) === 'light' ? 'light' : 'dark';
+        document.documentElement.style.setProperty('--d', savedShade(currentMode()));
+"""
+
+THEME_PANEL_HTML = """
+            <div class="display-settings" role="group" aria-label="Display settings">
+                <div class="ds-row" style="margin-bottom:0.5rem;">
+                    <span id="ds-mode-label">Mode</span>
+                    <div class="ds-seg" role="group" aria-labelledby="ds-mode-label">
+                        <button type="button" data-mode="dark" aria-pressed="true">☾ Dark</button>
+                        <button type="button" data-mode="light" aria-pressed="false">☀ Light</button>
+                    </div>
+                </div>
+                <div class="ds-row"><label for="ds-slider">Background darkness</label><span id="ds-value">Default</span></div>
+                <input type="range" id="ds-slider" min="-10" max="10" step="1" value="0">
+                <div class="ds-row ds-scale"><span>Darker</span><button type="button" id="ds-reset" class="ds-reset">Reset</button><span>Lighter</span></div>
+            </div>
+"""
+
+THEME_JS = """
+        const dsSlider = document.getElementById('ds-slider');
+        const diagrams = Array.from(document.querySelectorAll('.mermaid')).map(el => ({ el, src: el.textContent }));
+        let drawnMode = null;
+        let drawQueue = Promise.resolve();
+        // Mermaid bakes colours into its SVG, so redraw on a mode change (only while visible, or sizes come out wrong).
+        function drawDiagrams() {
+            drawQueue = drawQueue.then(async () => {
+                const m = currentMode();
+                const visible = diagrams.length > 0 && diagrams.every(d => d.el.offsetParent !== null);
+                if (!window.mermaid || !visible || m === drawnMode) return;
+                mermaid.initialize({ startOnLoad: false, theme: m === 'light' ? 'default' : 'dark', securityLevel: 'loose' });
+                diagrams.forEach(d => { d.el.removeAttribute('data-processed'); d.el.textContent = d.src; });
+                await mermaid.run({ nodes: diagrams.map(d => d.el) });
+                drawnMode = m;
+            }).catch(err => console.error('Diagram redraw failed', err));
+        }
+        function setShade(v, save) {
+            document.documentElement.style.setProperty('--d', v);
+            dsSlider.value = v;
+            const text = v === 0 ? 'Default' : Math.abs(v) + (v < 0 ? ' darker' : ' lighter');
+            document.getElementById('ds-value').textContent = text;
+            dsSlider.setAttribute('aria-valuetext', text);
+            if (save) writePref(shadeKey(currentMode()), v);
+        }
+        function setMode(m, save) {
+            document.documentElement.dataset.theme = m;
+            document.querySelectorAll('.ds-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+            if (save) writePref(THEME_KEY, m);
+            setShade(savedShade(m), false);
+            drawDiagrams();
+        }
+        document.querySelectorAll('.ds-seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode, true)));
+        dsSlider.addEventListener('input', () => setShade(Number(dsSlider.value), true));
+        document.getElementById('ds-reset').addEventListener('click', () => setShade(0, true));
+        setMode(currentMode(), false);
+"""
+
+
 def _esc(value: Any) -> str:
     return html.escape(str(value), quote=True)
 
@@ -468,7 +597,7 @@ def _render_aws_provisioning(aws_data: dict[str, Any]) -> str:
             note_items = "".join(f"<li>{_esc(n)}</li>" for n in notes_list)
             notes_html = (
                 f"<div class='tech-box' style='border-style:solid; border-color:rgba(56,189,248,0.45);'>"
-                f"<div class='tech-label' style='color:#38bdf8;'>📋 What We Provisioned &amp; Verification Notes</div>"
+                f"<div class='tech-label' style='color:var(--primary);'>📋 What We Provisioned &amp; Verification Notes</div>"
                 f"<ul style='margin-top:0.4rem; margin-bottom:0;'>{note_items}</ul>"
                 f"</div>"
             )
@@ -548,38 +677,22 @@ def render_html(state: dict[str, Any]) -> str:
     <title>{_esc(state['project_name'])} — Learning Guide &amp; Progress Tracker</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {{
-            if (window.mermaid) {{
-                mermaid.initialize({{ startOnLoad: true, theme: 'dark', securityLevel: 'loose' }});
-            }}
-        }});
-    </script>
+    <script>{THEME_BOOT_JS}</script>
     <style>
+{THEME_VARS_CSS}
         :root {{
-            --bg-base: #090d16;
-            --bg-card: #111726;
-            --bg-elevated: #182236;
-            --border-color: #243049;
-            --text-primary: #f1f5f9;
-            --text-secondary: #cbd5e1;
-            --text-muted: #94a3b8;
-            --primary: #38bdf8;
-            --accent: #818cf8;
-            --success: #34d399;
-            --warning: #fbbf24;
             --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
         }}
         * {{ box-sizing: border-box; margin: 0; padding: 0; }}
         body {{ background: var(--bg-base); color: var(--text-primary); font-family: var(--font-main); line-height: 1.65; }}
-        header {{ background: linear-gradient(180deg, #101828 0%, var(--bg-base) 100%); border-bottom: 1px solid var(--border-color); padding: 1.5rem 2rem; }}
+        header {{ background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-base) 100%); border-bottom: 1px solid var(--border-color); padding: 1.5rem 2rem; }}
         .container {{ max-width: 1360px; margin: 0 auto; padding: 1.25rem 2rem 3rem; }}
-        .header-container {{ max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }}
+        .header-container {{ max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }}
         h1 {{ font-size: 1.5rem; font-weight: 800; }}
-        h1 span {{ background: linear-gradient(135deg, #38bdf8 0%, #818cf8 60%, #c084fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }}
+        h1 span {{ background: var(--title-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }}
         .subtitle {{ color: var(--text-secondary); font-size: 0.92rem; margin-top: 0.25rem; }}
-        .header-badges {{ display: flex; gap: 0.5rem; flex-wrap: wrap; }}
+        .header-badges {{ margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }}
         .badge {{ display: inline-flex; align-items: center; padding: 0.22rem 0.72rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }}
         .badge-done {{ background: rgba(52, 211, 153, 0.16); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.35); }}
         .badge-progress {{ background: rgba(56, 189, 248, 0.15); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.35); }}
@@ -605,7 +718,7 @@ def render_html(state: dict[str, Any]) -> str:
         .simple-callout {{ background: rgba(52, 211, 153, 0.07); border: 1px solid rgba(52, 211, 153, 0.28); border-radius: 9px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }}
         .simple-callout p {{ color: var(--text-primary); font-size: 0.96rem; margin-bottom: 0; }}
         .tier-label-simple {{ display: inline-block; font-size: 0.74rem; font-weight: 800; color: var(--success); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; }}
-        .tech-box {{ background: #0c1220; border: 1px dashed #334155; border-radius: 8px; padding: 0.7rem 0.9rem; margin-top: 0.65rem; }}
+        .tech-box {{ background: var(--bg-inset); border: 1px dashed var(--border-dashed); border-radius: 8px; padding: 0.7rem 0.9rem; margin-top: 0.65rem; }}
         .tech-label {{ font-size: 0.72rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.2rem; }}
         .tech-body {{ font-size: 0.84rem; color: var(--text-muted); font-family: var(--font-mono); }}
         .tech-inline {{ margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-muted); }}
@@ -613,7 +726,7 @@ def render_html(state: dict[str, Any]) -> str:
         .tier-box {{ background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem; }}
         .tier-box p {{ font-size: 0.86rem; color: var(--text-muted); margin-bottom: 0; }}
         .tier-label {{ display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 0.3rem; }}
-        code {{ font-family: var(--font-mono); font-size: 0.84em; color: #7dd3fc; background: rgba(56, 189, 248, 0.08); padding: 0.1rem 0.35rem; border-radius: 4px; }}
+        code {{ font-family: var(--font-mono); font-size: 0.84em; color: var(--code-text); background: rgba(56, 189, 248, 0.08); padding: 0.1rem 0.35rem; border-radius: 4px; }}
         table {{ width: 100%; border-collapse: collapse; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; margin-bottom: 1rem; }}
         th, td {{ text-align: left; padding: 0.78rem 0.95rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: top; }}
         th {{ background: var(--bg-elevated); color: var(--primary); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }}
@@ -630,8 +743,8 @@ def render_html(state: dict[str, Any]) -> str:
         .method-btn.active {{ background: rgba(56, 189, 248, 0.16); color: var(--primary); border-color: var(--primary); }}
         .method-pane {{ display: none; }}
         .method-pane.active {{ display: block; }}
-        .code-snippet {{ background: #070b14; border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; margin-top: 0.55rem; line-height: 1.5; }}
-        .code-snippet code {{ background: transparent; padding: 0; color: #e2e8f0; font-size: 0.82rem; white-space: pre; }}
+        .code-snippet {{ background: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; margin-top: 0.55rem; line-height: 1.5; }}
+        .code-snippet code {{ background: transparent; padding: 0; color: var(--text-primary); font-size: 0.82rem; white-space: pre; }}
         .step-cards {{ display: flex; flex-direction: column; gap: 0.65rem; margin: 0.65rem 0; }}
         .step-card {{ background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.82rem 1rem; display: flex; gap: 0.85rem; align-items: flex-start; }}
         .step-num {{ min-width: 2rem; height: 2rem; border-radius: 8px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--primary); font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 0.08rem; }}
@@ -639,24 +752,24 @@ def render_html(state: dict[str, Any]) -> str:
         .step-action {{ color: var(--text-primary); font-size: 0.94rem; font-weight: 600; line-height: 1.45; }}
         .click-path, .value-chips {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; margin-top: 0.48rem; }}
         .meta-tag {{ font-size: 0.69rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-right: 0.15rem; }}
-        .ui-pill {{ background: rgba(56, 189, 248, 0.13); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; font-size: 0.79rem; font-weight: 600; padding: 0.16rem 0.56rem; border-radius: 6px; }}
+        .ui-pill {{ background: rgba(56, 189, 248, 0.13); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--pill-text); font-size: 0.79rem; font-weight: 600; padding: 0.16rem 0.56rem; border-radius: 6px; }}
         .ui-arrow {{ color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }}
         .val-chip {{ background: rgba(52, 211, 153, 0.09); border: 1px solid rgba(52, 211, 153, 0.3); padding: 0.16rem 0.56rem; border-radius: 6px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.32rem; }}
-        .val-key {{ color: #a7f3d0; font-weight: 600; }}
-        .val-val {{ background: transparent; padding: 0; color: #f8fafc; font-size: 0.8rem; }}
+        .val-key {{ color: var(--chip-key); font-weight: 600; }}
+        .val-val {{ background: transparent; padding: 0; color: var(--text-primary); font-size: 0.8rem; }}
         .step-note {{ font-size: 0.84rem; color: var(--text-secondary); margin-top: 0.42rem; line-height: 1.45; }}
-        .cmd-breakdown-group {{ margin-top: 0.85rem; background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; }}
+        .cmd-breakdown-group {{ margin-top: 0.85rem; background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; }}
         .cmd-breakdown-title {{ font-size: 0.86rem; font-weight: 700; color: var(--primary); margin-bottom: 0.6rem; }}
         .cmd-parts-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.65rem; }}
         .cmd-part-card {{ background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.72rem 0.85rem; }}
         .cmd-part-role {{ display: inline-block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 0.35rem; }}
-        .cmd-part-snippet {{ background: #070b14; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.6rem; margin-bottom: 0.45rem; overflow-x: auto; }}
-        .cmd-part-snippet code {{ background: transparent; padding: 0; color: #7dd3fc; font-size: 0.78rem; white-space: pre-wrap; word-break: break-all; }}
+        .cmd-part-snippet {{ background: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.6rem; margin-bottom: 0.45rem; overflow-x: auto; }}
+        .cmd-part-snippet code {{ background: transparent; padding: 0; color: var(--code-text); font-size: 0.78rem; white-space: pre-wrap; word-break: break-all; }}
         .cmd-part-exp {{ font-size: 0.84rem !important; color: var(--text-secondary) !important; margin-bottom: 0 !important; line-height: 1.45; }}
         .aws-toggles {{ display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.85rem; }}
-        .aws-toggle {{ background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }}
+        .aws-toggle {{ background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }}
         .aws-toggle[open] {{ border-color: rgba(56, 189, 248, 0.45); }}
-        .aws-toggle-summary {{ list-style: none; cursor: pointer; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; background: rgba(24, 34, 54, 0.7); }}
+        .aws-toggle-summary {{ list-style: none; cursor: pointer; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; background: var(--bg-elevated); }}
         .aws-toggle-summary::-webkit-details-marker {{ display: none; }}
         .aws-toggle-left {{ display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }}
         .aws-toggle-chevron {{ color: var(--primary); font-size: 0.9rem; font-weight: 800; transition: transform 0.15s ease; display: inline-block; }}
@@ -669,7 +782,7 @@ def render_html(state: dict[str, Any]) -> str:
         .aws-toggle-table td {{ font-size: 0.84rem; }}
         .aws-toggle-bullets {{ padding-left: 1.25rem; margin-top: 0.35rem; margin-bottom: 0.45rem; color: var(--text-secondary); font-size: 0.88rem; }}
         .aws-toggle-bullets li {{ margin-bottom: 0.45rem; line-height: 1.5; }}
-        .visual-diagram-card {{ background: #0c1220; border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }}
+        .visual-diagram-card {{ background: var(--bg-inset); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; }}
         .visual-diagram-head {{ display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.65rem; }}
         .visual-diagram-title {{ font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }}
         .visual-diagram-frame {{ background: #ffffff; border-radius: 8px; padding: 0.4rem; border: 1px solid var(--border-color); }}
@@ -678,7 +791,7 @@ def render_html(state: dict[str, Any]) -> str:
         .aws-step-card[open] {{ border-color: rgba(56, 189, 248, 0.38); }}
         .aws-step-summary {{ list-style: none; cursor: pointer; padding: 1.05rem 1.4rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }}
         .aws-step-summary::-webkit-details-marker {{ display: none; }}
-        .aws-step-summary:hover {{ background: rgba(24, 34, 54, 0.45); }}
+        .aws-step-summary:hover {{ background: var(--bg-elevated); }}
         .aws-step-left {{ display: flex; align-items: center; gap: 0.6rem; min-width: 0; }}
         .aws-step-chevron {{ color: var(--primary); font-size: 0.95rem; font-weight: 800; transition: transform 0.15s ease; display: inline-block; flex-shrink: 0; }}
         .aws-step-card[open] .aws-step-chevron {{ transform: rotate(90deg); }}
@@ -692,12 +805,12 @@ def render_html(state: dict[str, Any]) -> str:
             <div>
                 <h1><span>{_esc(state['project_name'])}</span></h1>
                 <p class="subtitle">{_esc(state.get('project_subtitle', ''))}</p>
+                <div class="header-badges">
+                    <span class="badge badge-done">Synced with GitHub (index.html)</span>
+                    <span class="badge badge-progress">{_esc(state['stage_gate_status']['current_step'])}</span>
+                </div>
             </div>
-            <div class="header-badges">
-                <span class="badge badge-done">Synced with GitHub (index.html)</span>
-                <span class="badge badge-progress">{_esc(state['stage_gate_status']['current_step'])}</span>
-            </div>
-        </div>
+{THEME_PANEL_HTML}        </div>
     </header>
 
     <section class="kpi-strip">
@@ -852,6 +965,7 @@ flowchart LR
             if (ev && ev.currentTarget) ev.currentTarget.classList.add('active');
             const target = document.getElementById(tabId);
             if (target) target.classList.add('active');
+            drawDiagrams();
         }}
         function openDeepDive(id) {{
             const item = TQ_MAP[id] || {{ question: '', simple_deep_dive: '', technical_deep_dive: '' }};
@@ -888,7 +1002,7 @@ flowchart LR
             syncAwsToggleAllLabel();
         }}
         document.addEventListener('DOMContentLoaded', syncAwsToggleAllLabel);
-    </script>
+{THEME_JS}    </script>
 </body>
 </html>
 """

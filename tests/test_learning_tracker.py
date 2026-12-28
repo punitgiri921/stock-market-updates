@@ -54,6 +54,9 @@ def test_build_trackers_creates_both_html_files(tmp_path: Path):
     assert "aws-step-card" in content
     assert "aws-toggle-all-btn" in content
     assert "STAGE10_AWS_ENABLED" in content
+    assert 'data-mode="dark"' in content and 'data-mode="light"' in content
+    assert 'id="ds-slider"' in content
+    assert ':root[data-theme="light"]' in content
     assert "docs/iam_roles_project_flow.jpg" in content
     assert "docs/aws_s3_docker_ecr_flow.jpg" in content
     assert "Core IAM Building Blocks (Textual Guide)" in content
